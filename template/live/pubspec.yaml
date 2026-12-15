@@ -1,0 +1,38 @@
+# Pubspec of the "Live Preview" companion app (see live/live_main.dart).
+# Same runtime as normal apps with every feature on (it shows any project); the QR scanner also connects it.
+name: app_runtime
+description: Live Preview companion app for the no-code APK builder
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.0.17
+  url_launcher: ^6.3.0
+  shared_preferences: ^2.5.6
+  cached_network_image: ^4.1.1
+  video_player: ^2.14.1 # feature:video
+  webview_flutter: ^4.14.1 # feature:webview
+  flutter_map: ^8.4.0 # feature:map
+  latlong2: ^0.10.1 # feature:map
+  mobile_scanner: ^7.5.1 # feature:scanner
+  image_picker: ^1.2.4 # feature:photo
+  geolocator: ^14.2.0 # feature:location
+  share_plus: ^13.3.1 # feature:share
+  flutter_local_notifications: ^23.0.4 # feature:notifications
+  timezone: ^0.11.0 # feature:notifications
+  pdfx: ^2.11.1 # feature:pdf
+  file_picker: ^13.6.3 # feature:files
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/app.json
+    - assets/uploads/

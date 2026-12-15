@@ -1,0 +1,65 @@
+// Builds one APK for the editor on a GitHub Actions runner.
+// Usage: node runner/build.mjs <payload-url> <token> <out-dir>
+// The editor serves the app's data (screens, images, backend address) at <payload-url>?token=<token> once.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { overlayProject } from '../backend/src/build/prepare.js';
+
+const [url, token, outDir] = process.argv.slice(2);
+if (!url || !token || !outDir) throw new Error('usage: build.mjs <payload-url> <token> <out-dir>');
+
+const ARCHS = { arm64: ['android-arm64', 'arm64-v8a'], arm: ['android-arm', 'armeabi-v7a'], x64: ['android-x64', 'x86_64'] };
+const PKG = /^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/;
+
+let payload;
+if (url.startsWith('file:')) {
+  // Test hook: a payload file inside this repo (relative path only).
+  const rel = url.slice(5);
+  if (path.isAbsolute(rel) || rel.includes('..')) throw new Error('Bad payload path');
+  payload = JSON.parse(fs.readFileSync(rel, 'utf8'));
+} else {
+  const res = await fetch(`${url}?token=${encodeURIComponent(token)}`);
+  if (!res.ok) throw new Error(`Could not fetch the app data (HTTP ${res.status})`);
+  payload = await res.json();
+}
+const { project, archs, split } = payload;
+
+if (!PKG.test(project.packageName)) throw new Error('Invalid package name');
+if (!Array.isArray(archs) || !archs.length || archs.some((a) => !ARCHS[a])) throw new Error('Invalid CPU types');
+
+const run = (cmd, args, cwd) => new Promise((resolve, reject) => {
+  console.log(`$ ${cmd} ${args.join(' ')}`);
+  const c = spawn(cmd, args, { cwd, stdio: 'inherit' }); // no shell: args are passed as-is
+  c.on('error', reject);
+  c.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} ${args[0]} failed (exit ${code})`))));
+});
+
+const work = path.resolve('work');
+const appDir = path.join(work, 'app');
+fs.rmSync(work, { recursive: true, force: true });
+fs.mkdirSync(work, { recursive: true });
+
+const org = project.packageName.split('.').slice(0, -1).join('.') || 'com.example';
+await run('flutter', ['create', '--platforms', 'android', '--org', org, '--project-name', 'app_runtime', 'app'], work);
+overlayProject(appDir, project, {
+  uploads: (payload.uploads || []).map((u) => ({ id: u.id, mime: u.mime, data: Buffer.from(u.data, 'base64') })),
+  api: payload.api || null,
+  log: (l) => console.log(l),
+});
+await run('flutter', ['pub', 'get'], appDir);
+
+const args = ['build', 'apk', '--release', '--target-platform', archs.map((a) => ARCHS[a][0]).join(','), '--obfuscate', '--split-debug-info=build/symbols'];
+if (split) args.push('--split-per-abi');
+if (project.previewer) args.push('-t', 'lib/live_main.dart');
+await run('flutter', args, appDir);
+
+fs.mkdirSync(outDir, { recursive: true });
+const built = path.join(appDir, 'build/app/outputs/flutter-apk');
+const files = split ? archs.map((a) => [a, `app-${ARCHS[a][1]}-release.apk`]) : [['all', 'app-release.apk']];
+for (const [key, name] of files) {
+  const src = path.join(built, name);
+  if (!fs.existsSync(src)) throw new Error(`Build finished but ${name} is missing`);
+  fs.copyFileSync(src, path.join(outDir, `${key}.apk`));
+}
+console.log('Done:', fs.readdirSync(outDir).join(', '));

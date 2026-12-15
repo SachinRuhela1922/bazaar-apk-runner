@@ -1,0 +1,192 @@
+// The parts of building an app that need no database: edits to the generated Android project and the
+// app's features. Used by the editor's own builds (builder.js) and by the GitHub build runner (runner/build.mjs),
+// so both produce the same APK.
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { usedFeatures } from '../../../shared/components.js';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const TEMPLATE_DIR = path.resolve(here, '../../../template');
+
+export function setApplicationId(appDir, pkg) {
+  const kts = path.join(appDir, 'android/app/build.gradle.kts');
+  const groovy = path.join(appDir, 'android/app/build.gradle');
+  if (fs.existsSync(kts)) {
+    const src = fs.readFileSync(kts, 'utf8');
+    // compileSdk 37: current androidx libraries (pulled in by plugins) refuse to build against 36.
+    fs.writeFileSync(kts, src.replace(/applicationId\s*=\s*"[^"]*"/, `applicationId = "${pkg}"`)
+      .replace(/compileSdk\s*=\s*flutter\.compileSdkVersion/, `compileSdk = ${COMPILE_SDK}`));
+  } else if (fs.existsSync(groovy)) {
+    const src = fs.readFileSync(groovy, 'utf8');
+    fs.writeFileSync(groovy, src.replace(/applicationId\s*=?\s*"[^"]*"/, `applicationId "${pkg}"`));
+  } else {
+    throw new Error('Android gradle file not found after flutter create');
+  }
+  skipReleaseLint(appDir);
+}
+
+// Android's release lint ("lintVital") can crash on plugin code (seen with webview_flutter_android:
+// NoSuchMethodError List.removeLast on JDK 17). It only checks code style, never changes the APK, so it is off.
+export function skipReleaseLint(appDir) {
+  const app = path.join(appDir, 'android/app/build.gradle.kts');
+  if (fs.existsSync(app)) {
+    const src = fs.readFileSync(app, 'utf8');
+    if (!src.includes('checkReleaseBuilds')) fs.writeFileSync(app, `${src}\nandroid {\n    lint {\n        checkReleaseBuilds = false\n        abortOnError = false\n    }\n}\n`);
+  }
+  for (const name of ['build.gradle.kts', 'build.gradle']) {
+    const root = path.join(appDir, 'android', name);
+    if (!fs.existsSync(root)) continue;
+    const src = fs.readFileSync(root, 'utf8');
+    if (!src.includes('lintVital')) {
+      fs.writeFileSync(root, `${src}\nsubprojects {\n    tasks.configureEach {\n        if (name.startsWith("lintVital")) enabled = false\n    }\n}\n`);
+    }
+    break;
+  }
+}
+
+export function setAppLabel(appDir, label) {
+  const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
+  const safe = label.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' })[c]);
+  const src = fs.readFileSync(manifest, 'utf8');
+  let out = src.replace(/android:label="[^"]*"/, `android:label="${safe}"`);
+  // Sidebar / footer links open websites: Android 11+ needs to be told the app looks for browsers.
+  const browsers = '<intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>'
+    + '<intent><action android:name="android.intent.action.VIEW"/><data android:scheme="http"/></intent>';
+  if (!out.includes('android:scheme="https"')) {
+    out = out.includes('<queries>') ? out.replace('<queries>', `<queries>${browsers}`) : out.replace('</manifest>', `<queries>${browsers}</queries></manifest>`);
+  }
+  fs.writeFileSync(manifest, out);
+}
+
+// Live Preview app: talks to the computer over plain http on the local network.
+export function allowNetwork(appDir) {
+  const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
+  let src = fs.readFileSync(manifest, 'utf8');
+  if (!src.includes('android.permission.INTERNET')) {
+    src = src.replace(/<manifest([^>]*)>/, '<manifest$1>\n    <uses-permission android:name="android.permission.INTERNET"/>');
+  }
+  if (!src.includes('usesCleartextTraffic')) src = src.replace('<application', '<application android:usesCleartextTraffic="true"');
+  fs.writeFileSync(manifest, src);
+}
+
+// Custom navbar icons are stored in MongoDB; the app loads them as bundled assets
+// (assets/uploads/<id>), so the APK works offline and never calls this server.
+// Every upload the app uses: keys named customIcon or ending in "Upload" (logos, images, icons).
+export function collectUploadIds(value, out = new Set()) {
+  if (Array.isArray(value)) value.forEach((v) => collectUploadIds(v, out));
+  else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      if ((k === 'customIcon' || k.endsWith('Upload')) && typeof v === 'string' && v) out.add(v);
+      else collectUploadIds(v, out);
+    }
+  }
+  return out;
+}
+
+// Optional app features. Each has a real implementation (template/lib/features/<name>.dart) and a stub
+// (template/stubs/<name>.dart). Apps get the packages and Android permissions of the features they use only,
+// so a simple app stays small and asks for no camera or location access.
+export const FEATURES = {
+  video: { perms: [] },
+  webview: { perms: [] },
+  map: { perms: [] },
+  scanner: { perms: ['android.permission.CAMERA'] },
+  photo: { perms: [] },
+  location: { perms: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'] },
+  share: { perms: [] },
+  pdf: { perms: [] },
+  files: { perms: [] },
+  notifications: { perms: ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED'], desugar: true },
+};
+
+/** Keeps only the used features: stubs replace the others' code, and their packages leave pubspec.yaml. */
+export function applyFeatures(appDir, used) {
+  const pub = path.join(appDir, 'pubspec.yaml');
+  const lines = fs.readFileSync(pub, 'utf8').split('\n').filter((l) => {
+    const m = /#\s*feature:(\w+)/.exec(l);
+    return !m || used.has(m[1]);
+  });
+  fs.writeFileSync(pub, lines.join('\n'));
+  for (const f of Object.keys(FEATURES)) {
+    if (used.has(f)) continue;
+    fs.copyFileSync(path.join(TEMPLATE_DIR, 'stubs', `${f}.dart`), path.join(appDir, 'lib/features', `${f}.dart`));
+  }
+  const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
+  let src = fs.readFileSync(manifest, 'utf8');
+  const perms = ['android.permission.INTERNET', ...[...used].flatMap((f) => FEATURES[f]?.perms || [])];
+  for (const perm of perms) {
+    if (!src.includes(`"${perm}"`)) src = src.replace(/<manifest([^>]*)>/, `<manifest$1>\n    <uses-permission android:name="${perm}"/>`);
+  }
+  // Phone, SMS, email and WhatsApp links (Android 11+ must list the apps it opens).
+  const extra = ['tel', 'sms', 'mailto'].map((sch) => `<intent><action android:name="android.intent.action.VIEW"/><data android:scheme="${sch}"/></intent>`).join('');
+  if (!src.includes('android:scheme="tel"')) src = src.replace('<queries>', `<queries>${extra}`);
+  if (used.has('notifications') && !src.includes('ScheduledNotificationReceiver')) {
+    src = src.replace('</application>', '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />\n'
+      + '        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">\n'
+      + '            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>\n'
+      + '        </receiver>\n    </application>');
+  }
+  fs.writeFileSync(manifest, src);
+  if ([...used].some((f) => FEATURES[f]?.desugar)) enableDesugaring(appDir);
+}
+
+// flutter_local_notifications needs Java 8+ library desugaring.
+export const COMPILE_SDK = 37;
+
+function enableDesugaring(appDir) {
+  const kts = path.join(appDir, 'android/app/build.gradle.kts');
+  if (!fs.existsSync(kts)) throw new Error('Android gradle file not found after flutter create');
+  let src = fs.readFileSync(kts, 'utf8');
+  if (src.includes('isCoreLibraryDesugaringEnabled')) return;
+  src = src.replace(/compileOptions\s*\{/, 'compileOptions {\n        isCoreLibraryDesugaringEnabled = true');
+  src += '\ndependencies {\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\n}\n';
+  fs.writeFileSync(kts, src);
+}
+
+
+/**
+ * After `flutter create`: puts the runtime, the app's screens and uploads into appDir, keeps only the used
+ * features, and sets the package name and label.
+ * `project` = { name, packageName, schema, previewer? }; `uploads` = [{ id, mime, data: Buffer }] for every image
+ * the schema uses; `api` = the app's backend address object or null; `log(line)` reports progress.
+ */
+export function overlayProject(appDir, project, { uploads = [], api = null, log = () => {} } = {}) {
+  fs.rmSync(path.join(appDir, 'lib'), { recursive: true, force: true });
+  fs.rmSync(path.join(appDir, 'test'), { recursive: true, force: true });
+  fs.cpSync(path.join(TEMPLATE_DIR, 'lib'), path.join(appDir, 'lib'), { recursive: true });
+  fs.cpSync(path.join(TEMPLATE_DIR, 'assets'), path.join(appDir, 'assets'), { recursive: true });
+  if (project.previewer) {
+    // Companion app: scanner pubspec + live entry point; the app content comes over the network.
+    // It renders any project, so it keeps every feature.
+    fs.copyFileSync(path.join(TEMPLATE_DIR, 'live/pubspec.yaml'), path.join(appDir, 'pubspec.yaml'));
+    fs.copyFileSync(path.join(TEMPLATE_DIR, 'live/live_main.dart'), path.join(appDir, 'lib/live_main.dart'));
+    fs.writeFileSync(path.join(appDir, 'assets/app.json'), '{}');
+    allowNetwork(appDir);
+    applyFeatures(appDir, new Set(Object.keys(FEATURES)));
+  } else {
+    fs.copyFileSync(path.join(TEMPLATE_DIR, 'pubspec.yaml'), path.join(appDir, 'pubspec.yaml'));
+    const map = {};
+    if (uploads.length) {
+      const dir = path.join(appDir, 'assets/uploads');
+      fs.mkdirSync(dir, { recursive: true });
+      for (const u of uploads) {
+        fs.writeFileSync(path.join(dir, String(u.id)), u.data);
+        map[String(u.id)] = u.mime;
+      }
+    }
+    fs.writeFileSync(
+      path.join(appDir, 'assets/app.json'),
+      JSON.stringify({ name: project.name, ...project.schema, uploads: map, ...(api ? { api } : {}) }, null, 2)
+    );
+    const used = usedFeatures(project.schema);
+    log(`Features used: ${[...used].join(', ') || 'none'}`);
+    applyFeatures(appDir, used);
+    if (api) {
+      log(`Backend address inside the app: ${api.url}`);
+      if (api.url.startsWith('http://')) allowNetwork(appDir); // a computer on the same Wi-Fi
+    }
+  }
+  setApplicationId(appDir, project.packageName);
+  setAppLabel(appDir, project.name);
+}

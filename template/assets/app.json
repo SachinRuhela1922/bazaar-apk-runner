@@ -1,0 +1,24 @@
+{
+  "name": "Sample App",
+  "theme": { "primary": "#2563EB" },
+  "screens": [
+    {
+      "id": "home",
+      "name": "Home",
+      "components": [
+        { "id": "c1", "type": "appbar", "props": { "text": "Sample App" } },
+        { "id": "c2", "type": "text", "props": { "text": "This file is replaced by the builder at build time." } },
+        { "id": "c3", "type": "button", "props": { "text": "Open login", "action": { "type": "navigate", "screen": "login" } } }
+      ]
+    },
+    {
+      "id": "login",
+      "name": "Login",
+      "components": [
+        { "id": "c4", "type": "appbar", "props": { "text": "Sign in" } },
+        { "id": "c5", "type": "input", "props": { "placeholder": "Email" } },
+        { "id": "c6", "type": "button", "props": { "text": "Log in", "action": null } }
+      ]
+    }
+  ]
+}
