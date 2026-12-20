@@ -286,6 +286,12 @@ class _AppShellState extends State<AppShell> {
   Future<void> runAction(Map<String, dynamic> a) async {
     final type = a['type'];
     final id = a['screen'];
+    if (type == 'menu') {
+      // The ☰ drawn on a canvas screen.
+      final scaffold = scaffoldKey.currentState;
+      sidebar?.drawerFromRight == true ? scaffold?.openEndDrawer() : scaffold?.openDrawer();
+      return;
+    }
     if (AppState.instance.applyAction(a)) return; // shared state: cart count, flags, events
     if (dataActions.contains(type)) return _dataAction(a);
     switch (type) {
@@ -455,7 +461,8 @@ class _AppShellState extends State<AppShell> {
           onMenu: openDrawer,
         );
     if (floatingTop) _measureFloating();
-    final menuFab = openDrawer != null && appbarText == null && !showTop;
+    final canvasMenu = openDrawer != null && !showTop ? withCanvasMenu(screen) : null;
+    final menuFab = openDrawer != null && appbarText == null && !showTop && canvasMenu == null;
 
     final content = AnimatedSwitcher(
       duration: noAnim ? Duration.zero : Duration(milliseconds: animMs),
@@ -463,7 +470,7 @@ class _AppShellState extends State<AppShell> {
       child: KeyedSubtree(
         key: ValueKey('$current-${history.length}'),
         child: ScreenBody(
-          screen: screen,
+          screen: canvasMenu ?? screen,
           onNavigate: push,
           onAction: runAction,
           uploads: uploads,

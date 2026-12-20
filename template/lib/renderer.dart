@@ -12,6 +12,36 @@ String? appBarTitle(Map<String, dynamic> screen) {
   return null;
 }
 
+/// A ☰ drawn on a canvas (and given no action of its own) opens the sidebar, so no second button is
+/// added. Returns the screen with that icon wired up, or null when its canvas has none (web: PhonePreview).
+Map<String, dynamic>? withCanvasMenu(Map<String, dynamic> screen) {
+  var found = false;
+  bool noAction(Map c) {
+    final a = (c['props'] as Map?)?['action'];
+    return a is! Map || a['type'] == null || a['type'] == 'none';
+  }
+
+  Map<String, dynamic> wire(Map<String, dynamic> c) {
+    final props = (c['props'] as Map?)?.cast<String, dynamic>() ?? {};
+    if (found || !isBoxComponent(c) || props['hidden'] == true) return c;
+    final kids = ((c['children'] as List?) ?? []).cast<Map<String, dynamic>>();
+    final icon = kids.isEmpty ? null : kids.first;
+    if (_s(props, 'containerType', '').startsWith('cv-icon') && noAction(c) && icon != null && icon['type'] == 'icon' && (icon['props'] as Map?)?['icon'] == 'menu' && noAction(icon)) {
+      found = true;
+      return {...c, 'props': {...props, 'action': {'type': 'menu'}}};
+    }
+    final next = [for (final k in kids) wire(k)];
+    for (var i = 0; i < kids.length; i++) {
+      if (!identical(next[i], kids[i])) return {...c, 'children': next};
+    }
+    return c;
+  }
+
+  final comps = ((screen['components'] as List?) ?? []).cast<Map<String, dynamic>>();
+  final next = [for (final c in comps) isCanvasBox(c) ? wire(c) : c];
+  return found ? {...screen, 'components': next} : null;
+}
+
 String _s(dynamic props, String key, String fallback) {
   if (props is Map && props[key] != null) return props[key].toString();
   return fallback;
