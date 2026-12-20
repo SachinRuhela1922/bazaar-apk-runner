@@ -842,10 +842,10 @@ class _TestimonialsState extends State<_Testimonials> {
               Row(mainAxisSize: MainAxisSize.min, children: [
                 _personPic(it, widget.env, _s(it, 'name'), 40, color),
                 const SizedBox(width: 10),
-                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Flexible(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_s(it, 'name'), style: const TextStyle(fontWeight: FontWeight.w600)),
                   if (_s(it, 'role').isNotEmpty) Text(_s(it, 'role'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                ]),
+                ])),
               ]),
             ]),
           ),
@@ -1091,6 +1091,8 @@ Widget _grid(int columns, double gap, List<Widget> children) => LayoutBuilder(bu
       return Wrap(spacing: gap, runSpacing: gap, children: [for (final ch in children) SizedBox(width: w.isFinite && w > 0 ? w : null, child: ch)]);
     });
 
+Widget _flexWhen(bool flex, Widget child) => flex ? Flexible(child: child) : child;
+
 Widget _team(Map<String, dynamic> p, LeafEnv env, Color primary) {
   final cols = _d(p, 'columns', 2).round();
   final round = _s(p, 'shape', 'circle') == 'circle';
@@ -1108,8 +1110,9 @@ Widget _team(Map<String, dynamic> p, LeafEnv env, Color primary) {
             children: [
               _personPic(m, env, _s(m, 'name'), size, primary, round: round),
               SizedBox(width: cols == 1 ? 14 : 0, height: cols == 1 ? 0 : 8),
-              Flexible(
-                child: Column(
+              _flexWhen(
+                cols == 1,
+                Column(
                   crossAxisAlignment: cols == 1 ? CrossAxisAlignment.start : CrossAxisAlignment.center,
                   mainAxisSize: MainAxisSize.min,
                   children: [

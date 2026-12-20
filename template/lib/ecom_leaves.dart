@@ -82,14 +82,14 @@ class _ShopProductCardState extends State<_ShopProductCard> {
                       Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
                       Text('★ ${rating.toStringAsFixed(1)} ($rev)', style: const TextStyle(fontSize: 11, color: Color(0xFFD97706))),
                       const SizedBox(height: 6),
-                      Row(
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(price, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
-                          if (mrp.isNotEmpty) ...[
-                            const SizedBox(width: 6),
-                            Text(mrp, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), decoration: TextDecoration.lineThrough)),
-                          ],
-                          const Spacer(),
+                          if (mrp.isNotEmpty) Text(mrp, style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8), decoration: TextDecoration.lineThrough)),
                           FilledButton(
                             style: FilledButton.styleFrom(backgroundColor: added ? const Color(0xFF16A34A) : widget.color, padding: const EdgeInsets.symmetric(horizontal: 12), minimumSize: const Size(0, 32)),
                             onPressed: inStock ? () => setState(() => added = !added) : null,
@@ -216,7 +216,7 @@ class _ProductShelfGrid extends StatelessWidget {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        Text(_s(it, 'price', ''), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                        Flexible(child: Text(_s(it, 'price', ''), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800))),
                         const SizedBox(width: 4),
                         Text(_s(it, 'discount', ''), style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF16A34A))),
                       ],
@@ -236,7 +236,7 @@ class _ProductShelfGrid extends StatelessWidget {
         if (heading.isNotEmpty) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(heading, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700))),
         if (cols == 'scroll')
           SizedBox(
-            height: 174,
+            height: 188,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: items.length,
@@ -248,7 +248,7 @@ class _ProductShelfGrid extends StatelessWidget {
           GridView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols == '3' ? 3 : 2, mainAxisSpacing: 8, crossAxisSpacing: 8, mainAxisExtent: 174),
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: cols == '3' ? 3 : 2, mainAxisSpacing: 8, crossAxisSpacing: 8, mainAxisExtent: 188),
             itemCount: items.length,
             itemBuilder: (_, i) => card(items[i]),
           ),
@@ -491,8 +491,7 @@ class _CartLineItemCardState extends State<_CartLineItemCard> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Text(_s(p, 'price', ''), style: const TextStyle(fontWeight: FontWeight.w800)),
-                      const Spacer(),
+                      Expanded(child: Text(_s(p, 'price', ''), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800))),
                       IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.remove, size: 18, color: widget.color), onPressed: () => setState(() => qty = qty > 1 ? qty - 1 : 1)),
                       Text('$qty', style: const TextStyle(fontWeight: FontWeight.w700)),
                       IconButton(visualDensity: VisualDensity.compact, icon: Icon(Icons.add, size: 18, color: widget.color), onPressed: () => setState(() => qty = qty < maxQ ? qty + 1 : maxQ)),
@@ -734,8 +733,8 @@ class _OrderTrackerCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(_s(p, 'orderId', '#ORY-8842'), style: const TextStyle(fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.w700)),
-                const Spacer(),
+                Expanded(child: Text(_s(p, 'orderId', '#ORY-8842'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontFamily: 'monospace', fontSize: 12, fontWeight: FontWeight.w700))),
+                const SizedBox(width: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(99)),

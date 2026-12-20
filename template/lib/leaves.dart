@@ -702,12 +702,15 @@ class _CheckState extends State<_Check> with _Bound<_Check> {
   @override
   void restore(Object? v) => on = v == null ? _b(widget.p, 'checked', false) : v == true || v == 'true';
   @override
-  Widget build(BuildContext context) => CheckboxListTile(
-        value: on,
-        contentPadding: EdgeInsets.zero,
-        controlAffinity: ListTileControlAffinity.leading,
-        title: Text(_s(widget.p, 'label')),
-        onChanged: (v) => change(() => on = v ?? false),
+  Widget build(BuildContext context) => Material(
+        type: MaterialType.transparency,
+        child: CheckboxListTile(
+          value: on,
+          contentPadding: EdgeInsets.zero,
+          controlAffinity: ListTileControlAffinity.leading,
+          title: Text(_s(widget.p, 'label')),
+          onChanged: (v) => change(() => on = v ?? false),
+        ),
       );
 }
 
@@ -729,12 +732,15 @@ class _SwitchRowState extends State<_SwitchRow> with _Bound<_SwitchRow> {
   @override
   Widget build(BuildContext context) {
     final d = _s(widget.p, 'description');
-    return SwitchListTile(
-      value: on,
-      contentPadding: EdgeInsets.zero,
-      title: Text(_s(widget.p, 'label')),
-      subtitle: d.isEmpty ? null : Text(d),
-      onChanged: (v) => change(() => on = v),
+    return Material(
+      type: MaterialType.transparency,
+      child: SwitchListTile(
+        value: on,
+        contentPadding: EdgeInsets.zero,
+        title: Text(_s(widget.p, 'label')),
+        subtitle: d.isEmpty ? null : Text(d),
+        onChanged: (v) => change(() => on = v),
+      ),
     );
   }
 }

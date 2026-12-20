@@ -231,12 +231,13 @@ class _AudioRecorderWidgetState extends State<_AudioRecorderWidget> {
       decoration: _appCardDec(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(_s(p, 'title', 'Voice Note Recorder'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(_s(p, 'title', 'Voice Note Recorder'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
           Text(recording ? 'LIVE MIC' : (_s(p, 'quality', 'high') == 'high' ? 'AAC 128k' : 'AAC 64k'),
               style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: recording ? Colors.red : const Color(0xFF64748B))),
         ]),
         const SizedBox(height: 10),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, spacing: 8, runSpacing: 8, children: [
           Text('$mm:$ss / ${_d(p, 'maxSeconds', 120).round()}s', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: recording ? const Color(0xFFDC2626) : widget.color),
@@ -666,7 +667,7 @@ class _PushInboxWidgetState extends State<_PushInboxWidget> {
       decoration: _appCardDec(),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text('${_s(p, 'title', 'Notification Inbox')} ($unread)', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Expanded(child: Text('${_s(p, 'title', 'Notification Inbox')} ($unread)', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
           if (unread > 0)
             TextButton(onPressed: () => setState(() { for (final i in items) i['unread'] = false; }), child: const Text('Mark read')),
         ]),
@@ -683,7 +684,8 @@ class _PushInboxWidgetState extends State<_PushInboxWidget> {
             ),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                Text(_s(it, 'title'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                Expanded(child: Text(_s(it, 'title'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+                const SizedBox(width: 8),
                 Text(_s(it, 'time'), style: const TextStyle(fontSize: 11, color: Color(0xFF94A3B8))),
               ]),
               const SizedBox(height: 2),

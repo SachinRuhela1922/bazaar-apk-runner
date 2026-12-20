@@ -112,11 +112,11 @@ class _ProductCardState extends State<_ProductCard> {
             if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 4), child: Text(sub, style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
             const SizedBox(height: 10),
             Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-              Row(crossAxisAlignment: CrossAxisAlignment.baseline, textBaseline: TextBaseline.alphabetic, children: [
+              Expanded(child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
                 Text(_s(p, 'price', '₹999'), style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Color(0xFF0F172A))),
                 if (mrp.isNotEmpty)
                   Padding(padding: const EdgeInsets.only(left: 6), child: Text(mrp, style: const TextStyle(fontSize: 12, color: Color(0xFF94A3B8), decoration: TextDecoration.lineThrough))),
-              ]),
+              ])),
               if (qtyCtrl && qty > 0)
                 Container(
                   decoration: BoxDecoration(border: Border.all(color: widget.color, width: 1.5), borderRadius: BorderRadius.circular(10)),
@@ -173,7 +173,8 @@ class _RangeSliderState extends State<_RangeSlider> {
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(_s(widget.p, 'label', 'Budget'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+          Expanded(child: Text(_s(widget.p, 'label', 'Budget'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
             decoration: BoxDecoration(color: widget.color.withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
@@ -227,11 +228,14 @@ class _QuantityStepperState extends State<_QuantityStepper> {
       decoration: _appCardDec(),
       padding: const EdgeInsets.all(12),
       child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_s(widget.p, 'label', 'Quantity'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-          if (unit.isNotEmpty) Text('$val $unit', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-        ]),
-        Row(spacing: 10, children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(_s(widget.p, 'label', 'Quantity'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
+            if (unit.isNotEmpty) Text('$val $unit', style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          ]),
+        ),
+        const SizedBox(width: 8),
+        Row(mainAxisSize: MainAxisSize.min, spacing: 10, children: [
           boxBtn('−', val > mn, () => setState(() => val = math.max(mn, val - step))),
           Text('$val', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: widget.color)),
           boxBtn('+', val < mx, () => setState(() => val = math.min(mx, val + step))),
@@ -577,7 +581,8 @@ class _TimeSlotsState extends State<_TimeSlots> {
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(_s(widget.p, 'label', 'Select time slot'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(_s(widget.p, 'label', 'Select time slot'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+          const SizedBox(width: 8),
           Text(_s(widget.p, 'dateText'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
         ]),
         const SizedBox(height: 10),
@@ -631,8 +636,9 @@ class _SwatchPickerState extends State<_SwatchPicker> {
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(_s(widget.p, 'label', 'Select variant'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          if (active != null) Text(_s(active, 'label'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
+          Expanded(child: Text(_s(widget.p, 'label', 'Select variant'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600))),
+          const SizedBox(width: 8),
+          if (active != null) Flexible(child: Text(_s(active, 'label'), style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)))),
         ]),
         const SizedBox(height: 10),
         Wrap(spacing: 8, runSpacing: 8, children: [
@@ -976,7 +982,7 @@ class _ActivityFeedState extends State<_ActivityFeed> {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           decoration: const BoxDecoration(border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0)))),
           child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-            Text(_s(widget.p, 'title', 'Notifications'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+            Expanded(child: Text(_s(widget.p, 'title', 'Notifications'), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
             if (_b(widget.p, 'markRead', true) && anyUnread)
               GestureDetector(
                 onTap: () => setState(() { for (final x in items) x['unread'] = false; }),

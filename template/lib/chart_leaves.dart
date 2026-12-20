@@ -942,7 +942,7 @@ Widget _gauge(Map<String, dynamic> p, Color color) {
           ),
         ),
         Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-          Text(_s(p, 'label'), style: const TextStyle(fontSize: 13, color: _ink2)),
+          Flexible(child: Text(_s(p, 'label'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: _ink2))),
           if (bands)
             Container(
               margin: const EdgeInsets.only(left: 8),
@@ -1411,12 +1411,11 @@ class _OrgLines extends CustomPainter {
 Widget _orgChart(Map<String, dynamic> p, LeafEnv env, Color color) {
   final people = _objs(p, 'people');
   final tree = buildTree([for (final x in people) (_s(x, 'name'), _s(x, 'boss'))]);
-  Widget card(int i) => Container(
+  Widget card(int i) => ClipRRect(borderRadius: BorderRadius.circular(10), child: Container(
         constraints: const BoxConstraints(minWidth: 120, maxWidth: 160),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: _surface,
-          borderRadius: BorderRadius.circular(10),
           border: Border(top: BorderSide(color: color, width: 3), left: const BorderSide(color: _gridC), right: const BorderSide(color: _gridC), bottom: const BorderSide(color: _gridC)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
@@ -1429,7 +1428,7 @@ Widget _orgChart(Map<String, dynamic> p, LeafEnv env, Color color) {
             ]),
           ),
         ]),
-      );
+      ));
   Widget node(int i, {bool? first, bool? last}) {
     final kids = tree.children[i];
     final body = Column(mainAxisSize: MainAxisSize.min, children: [
@@ -1471,14 +1470,14 @@ Widget _workflow(Map<String, dynamic> p, Color color) {
       Text(_s(s, 'title'), textAlign: round ? TextAlign.center : TextAlign.left, style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: round ? onColor : _ink)),
       if (_s(s, 'text').isNotEmpty) Text(_s(s, 'text'), style: TextStyle(fontSize: 11.5, color: (round ? onColor : _ink).withValues(alpha: .8))),
     ]);
-    return Container(
+    final box = Container(
       constraints: const BoxConstraints(minWidth: 150, maxWidth: 220),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: round
           ? BoxDecoration(color: color, borderRadius: BorderRadius.circular(99))
           : kind == 'decision'
               ? BoxDecoration(color: const Color(0xFFFFFBEB), borderRadius: BorderRadius.circular(14), border: Border.all(color: color, width: 2))
-              : BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(10), border: Border(left: BorderSide(color: color, width: 4), top: const BorderSide(color: _gridC), right: const BorderSide(color: _gridC), bottom: const BorderSide(color: _gridC))),
+              : BoxDecoration(color: _surface, border: Border(left: BorderSide(color: color, width: 4), top: const BorderSide(color: _gridC), right: const BorderSide(color: _gridC), bottom: const BorderSide(color: _gridC))),
       child: kind == 'decision'
           ? Row(mainAxisSize: MainAxisSize.min, children: [
               Transform.rotate(
@@ -1496,6 +1495,7 @@ Widget _workflow(Map<String, dynamic> p, Color color) {
             ])
           : text,
     );
+    return round || kind == 'decision' ? box : ClipRRect(borderRadius: BorderRadius.circular(10), child: box);
   }
 
   return Column(children: [

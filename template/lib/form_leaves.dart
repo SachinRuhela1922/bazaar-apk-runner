@@ -170,7 +170,7 @@ class _CodeBoxesState extends State<_CodeBoxes> {
         Padding(padding: const EdgeInsets.only(top: 4), child: Text(_s(p, 'hint'), textAlign: TextAlign.center, style: const TextStyle(fontSize: 13, color: Color(0xFF64748B)))),
       const SizedBox(height: 12),
       Stack(alignment: Alignment.center, children: [
-        Row(mainAxisSize: MainAxisSize.min, children: [
+        FittedBox(fit: BoxFit.scaleDown, child: Row(mainAxisSize: MainAxisSize.min, children: [
           for (var i = 0; i < n; i++)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -191,7 +191,7 @@ class _CodeBoxesState extends State<_CodeBoxes> {
                       child: Text(i < code.length ? code[i] : '', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
                     ),
             ),
-        ]),
+        ])),
         // The real field is invisible over the boxes: it gets the keyboard and the SMS code autofill.
         Positioned.fill(
           child: Opacity(

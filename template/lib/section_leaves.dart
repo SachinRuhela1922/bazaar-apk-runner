@@ -64,14 +64,14 @@ class _Hero extends StatelessWidget {
           if (hasImg) pictureOf(p, env, height: height, width: double.infinity),
           Container(color: const Color(0xFF0F172A).withValues(alpha: (_d(p, 'overlay', 35) / 100).clamp(0.0, 0.9))),
           Padding(
-            padding: const EdgeInsets.all(20),
+            padding: EdgeInsets.all(height <= 200 ? 16 : 20),
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: centre ? CrossAxisAlignment.center : CrossAxisAlignment.start,
               children: [
-                Text(_s(p, 'title'), textAlign: centre ? TextAlign.center : TextAlign.left, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.15, color: fg)),
+                Text(_s(p, 'title'), maxLines: 2, overflow: TextOverflow.ellipsis, textAlign: centre ? TextAlign.center : TextAlign.left, style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, height: 1.15, color: fg)),
                 if (_s(p, 'subtitle').isNotEmpty)
-                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(_s(p, 'subtitle'), textAlign: centre ? TextAlign.center : TextAlign.left, style: TextStyle(fontSize: 14, height: 1.4, color: fg.withValues(alpha: .92)))),
+                  Padding(padding: const EdgeInsets.only(top: 8), child: Text(_s(p, 'subtitle'), maxLines: height <= 200 ? 1 : 2, overflow: TextOverflow.ellipsis, textAlign: centre ? TextAlign.center : TextAlign.left, style: TextStyle(fontSize: 14, height: 1.4, color: fg.withValues(alpha: .92)))),
                 if (btn.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 14), child: _pillButton(btn, Colors.white, color, () => _fireAction(env, p['action']))),
               ],
             ),
@@ -237,10 +237,10 @@ class _ProfileCard extends StatelessWidget {
           Container(
             margin: const EdgeInsets.only(top: 12), padding: const EdgeInsets.only(top: 12),
             decoration: const BoxDecoration(border: Border(top: BorderSide(color: Color(0xFFE2E8F0)))),
-            child: Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            child: Wrap(alignment: WrapAlignment.center, spacing: 22, runSpacing: 8, children: [
               for (var i = 0; i < stats.length; i++)
                 Padding(
-                  padding: EdgeInsets.only(left: i == 0 ? 0 : 22),
+                  padding: EdgeInsets.zero,
                   child: Column(children: [
                     Text(_s(stats[i], 'value'), style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: _ink)),
                     Text(_s(stats[i], 'label'), style: const TextStyle(fontSize: 11, color: _muted)),
