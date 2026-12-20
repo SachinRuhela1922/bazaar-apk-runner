@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import 'app_state.dart';
 import 'topbar.dart' show uploadProvider;
 
 /// Navbar rendered from app.json "navbar". Mirrors web/src/NavbarPreview.jsx.
@@ -329,7 +330,11 @@ class _NavItem extends StatelessWidget {
     final color = hexColor(config.badge['color'], Colors.red);
     final top = pos.startsWith('top');
     final right = pos.endsWith('right');
-    final count = (b['count'] as num?)?.toInt() ?? 0;
+    final key = b['stateKey'];
+    final count = key is String && key.isNotEmpty
+        ? ((AppState.instance.resolveValue(key, b['count'] ?? 0) as num?)?.toInt() ?? 0)
+        : ((b['count'] as num?)?.toInt() ?? 0);
+    if (key is String && key.isNotEmpty && count <= 0 && type != 'dot') return const SizedBox.shrink();
     final child = type == 'dot'
         ? Container(
             width: 9,

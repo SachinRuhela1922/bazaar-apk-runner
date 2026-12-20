@@ -19,11 +19,23 @@ import 'data.dart';
 import 'features/files.dart';
 import 'features/location.dart';
 import 'features/map.dart';
+import 'features/notifications.dart';
 import 'features/pdf.dart';
 import 'features/photo.dart';
 import 'features/scanner.dart';
+import 'features/share.dart';
 import 'features/video.dart';
 import 'features/webview.dart';
+import 'features/audiorecord.dart';
+import 'features/docscan.dart';
+import 'features/biometric.dart';
+import 'features/bluetooth.dart';
+import 'features/nfc.dart';
+import 'features/deviceinfo.dart';
+import 'features/permissions.dart';
+import 'features/contacts.dart';
+import 'features/qrgen.dart';
+import 'features/deeplink.dart';
 import 'forms.dart';
 import 'navbar.dart' show hexColor, navIcons;
 import 'richtext.dart';
@@ -35,6 +47,10 @@ part 'chart_leaves.dart';
 part 'nav_leaves.dart';
 part 'app_leaves.dart';
 part 'ecom_leaves.dart';
+part 'section_leaves.dart';
+part 'ui_leaves.dart';
+part 'mobile_leaves.dart';
+part 'storage_leaves.dart';
 
 /// What leaves need from the screen around them.
 class LeafEnv {
@@ -179,7 +195,7 @@ Widget buildLeaf(BuildContext context, Map<String, dynamic> c, LeafEnv env) {
       return _avatar(p, env, primary);
     default:
       final type = '${c['type']}';
-      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
+      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _sectionLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? _uiLeaf(context, type, p, env, primary) ?? _mobileLeaf(context, type, p, env, primary) ?? _storageLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
   }
 }
 

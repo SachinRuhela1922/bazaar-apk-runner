@@ -27,6 +27,18 @@ dependencies:
   timezone: ^0.11.0 # feature:notifications
   pdfx: ^2.11.1 # feature:pdf
   file_picker: ^13.6.3 # feature:files
+  record: ^6.2.0 # feature:audiorecord
+  path_provider: ^2.1.5 # feature:audiorecord
+  google_mlkit_document_scanner: ^0.7.2 # feature:docscan
+  local_auth: ^3.0.4 # feature:biometric
+  flutter_blue_plus: ^2.3.15 # feature:bluetooth
+  nfc_manager: ^4.2.1 # feature:nfc
+  device_info_plus: ">=10.0.0 <15.0.0" # feature:deviceinfo
+  package_info_plus: ">=8.0.0 <11.0.0" # feature:deviceinfo
+  permission_handler: ^12.0.0 # feature:permissions
+  flutter_contacts: ^2.6.0 # feature:contacts
+  qr_flutter: ^4.1.0 # feature:qrgen
+  app_links: ^7.2.2 # feature:deeplink
 
 dev_dependencies:
   flutter_lints: ^5.0.0

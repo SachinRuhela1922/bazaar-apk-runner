@@ -3,6 +3,8 @@
 // Dark Mode & Theme, Footer, Announcement Bar, Global Search, Popups, App Memory.
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'app_state.dart';
 import 'navbar.dart' show hexColor, navIcons;
 
 Map<String, dynamic> sysMap(Map<String, dynamic> app, String key) {
@@ -136,7 +138,8 @@ class _AppVarsStripState extends State<AppVarsStrip> {
         itemBuilder: (context, i) {
           final vr = _vars[i];
           final lbl = _str(vr, 'label', _str(vr, 'key', 'var'));
-          final val = _str(vr, 'value', '');
+          final live = AppState.instance.app[_str(vr, 'key', '')];
+          final val = live != null ? stateText(live) : _str(vr, 'value', '');
           return Center(
             child: ActionChip(
               visualDensity: VisualDensity.compact,
@@ -144,9 +147,7 @@ class _AppVarsStripState extends State<AppVarsStrip> {
               label: Text('$lbl: $val', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
               onPressed: () {
                 final n = num.tryParse(val.trim());
-                if (n != null) {
-                  setState(() => _vars[i]['value'] = '${n + 1}');
-                }
+                if (n != null) AppState.instance.increment('app', _str(vr, 'key', ''), 1);
               },
             ),
           );
@@ -268,8 +269,8 @@ class BottomCartStrip extends StatelessWidget {
 
     final bg = hexColor(cfg['bg'], const Color(0xFF16A34A));
     final fg = hexColor(cfg['textColor'], Colors.white);
-    final items = _str(cfg, 'itemText', '2 items');
-    final total = _str(cfg, 'totalText', '');
+    final items = AppState.instance.resolveText(_str(cfg, 'itemText', '2 items'));
+    final total = AppState.instance.resolveText(_str(cfg, 'totalText', ''));
     final btn = _str(cfg, 'buttonText', 'View Cart');
     final target = cfg['screen'] as String?;
 
@@ -847,8 +848,8 @@ class EcomHeaderBar extends StatelessWidget {
     final accent = hexColor(cfg['accent'], const Color(0xFF2563EB));
     final brand = _str(cfg, 'brandText', 'Oryqen Store');
     final loc = _str(cfg, 'locationText', 'Mumbai 400001');
-    final wishCount = (cfg['wishlistCount'] as num?)?.toInt() ?? 0;
-    final cartCount = (cfg['cartCount'] as num?)?.toInt() ?? 0;
+    final wishCount = (AppState.instance.resolveValue('persistent.wishlistCount', cfg['wishlistCount'] ?? 0) as num?)?.toInt() ?? 0;
+    final cartCount = (AppState.instance.resolveValue('cartCount', cfg['cartCount'] ?? 0) as num?)?.toInt() ?? 0;
 
     return Container(
       padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
@@ -1076,4 +1077,80 @@ Future<void> showCartDrawerSheet(BuildContext context, Map<String, dynamic> cfg,
       ),
     ),
   );
+}
+
+/* Trust badges strip (under the top of the screen) */
+class TrustStrip extends StatelessWidget {
+  const TrustStrip({super.key, required this.cfg});
+  final Map<String, dynamic> cfg;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_bool(cfg, 'enabled', false)) return const SizedBox.shrink();
+    final bg = hexColor(cfg['bg'], const Color(0xFFF1F5F9));
+    final fg = hexColor(cfg['textColor'], const Color(0xFF0F172A));
+    final accent = hexColor(cfg['accent'], const Color(0xFF2563EB));
+    final items = (cfg['items'] is List ? cfg['items'] as List : const []).whereType<Map>().toList();
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Container(
+      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: [
+          for (final it in items)
+            Flexible(
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(navIcons['${it['icon']}'] ?? Icons.check_circle_outline, size: 14, color: accent),
+                const SizedBox(width: 4),
+                Flexible(child: Text('${it['text'] ?? ''}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w600))),
+              ]),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/* Quick contact strip: WhatsApp / call / email (above the footer) */
+class QuickContactStrip extends StatelessWidget {
+  const QuickContactStrip({super.key, required this.cfg});
+  final Map<String, dynamic> cfg;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_bool(cfg, 'enabled', false)) return const SizedBox.shrink();
+    final bg = hexColor(cfg['bg'], const Color(0xFFECFDF5));
+    final fg = hexColor(cfg['textColor'], const Color(0xFF0F172A));
+    final accent = hexColor(cfg['accent'], const Color(0xFF16A34A));
+    final wa = _str(cfg, 'whatsapp', '').replaceAll(RegExp(r'\D'), '');
+    final phone = _str(cfg, 'phone', '').replaceAll(RegExp(r'[^+\d]'), '');
+    final email = _str(cfg, 'email', '');
+    final links = <(String, Uri)>[
+      if (wa.isNotEmpty) ('WhatsApp', Uri.parse('https://wa.me/$wa?text=${Uri.encodeComponent(_str(cfg, 'message', ''))}')),
+      if (phone.isNotEmpty) ('Call', Uri(scheme: 'tel', path: phone)),
+      if (email.isNotEmpty) ('Email', Uri(scheme: 'mailto', path: email)),
+    ];
+    if (links.isEmpty) return const SizedBox.shrink();
+    return Container(
+      color: bg,
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      child: Row(children: [
+        Expanded(child: Text(_str(cfg, 'title', 'Need help?'), maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: fg, fontSize: 13, fontWeight: FontWeight.w600))),
+        for (final l in links)
+          Padding(
+            padding: const EdgeInsets.only(left: 6),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => launchUrl(l.$2, mode: LaunchMode.externalApplication),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(color: accent, borderRadius: BorderRadius.circular(99)),
+                child: Text(l.$1, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+              ),
+            ),
+          ),
+      ]),
+    );
+  }
 }

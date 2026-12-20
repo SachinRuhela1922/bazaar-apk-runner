@@ -1,4 +1,4 @@
-// Local notifications (feature: notifications): a welcome message on first launch and a daily reminder.
+// Local notifications (feature: notifications): welcome/daily reminders + instant inbox triggers.
 // Stub: template/stubs/notifications.dart.
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -6,9 +6,35 @@ import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 final _plugin = FlutterLocalNotificationsPlugin();
+bool _initialized = false;
 const _details = NotificationDetails(
   android: AndroidNotificationDetails('app_messages', 'App messages', channelDescription: 'Messages from this app', importance: Importance.high, priority: Priority.high),
 );
+
+Future<bool> _ensureReady() async {
+  try {
+    if (!_initialized) {
+      await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
+      _initialized = true;
+    }
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    return await android?.requestNotificationsPermission() ?? true;
+  } catch (_) {
+    return false;
+  }
+}
+
+Future<void> sendInstantNotification(String title, String body) async {
+  try {
+    if (!await _ensureReady()) return;
+    await _plugin.show(
+      id: DateTime.now().millisecondsSinceEpoch % 100000,
+      title: title,
+      body: body,
+      notificationDetails: _details,
+    );
+  } catch (_) {}
+}
 
 Future<void> setupNotifications(Map<String, dynamic>? config) async {
   if (config == null) return;
@@ -18,10 +44,7 @@ Future<void> setupNotifications(Map<String, dynamic>? config) async {
     return;
   }
   try {
-    await _plugin.initialize(settings: const InitializationSettings(android: AndroidInitializationSettings('@mipmap/ic_launcher')));
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
-    final allowed = await android?.requestNotificationsPermission() ?? true;
-    if (!allowed) return;
+    if (!await _ensureReady()) return;
     final prefs = await SharedPreferences.getInstance();
     if (welcome['enabled'] == true && prefs.getBool('notify.welcomed') != true) {
       await _plugin.show(id: 1, title: '${welcome['title'] ?? ''}', body: '${welcome['body'] ?? ''}', notificationDetails: _details);
@@ -29,7 +52,6 @@ Future<void> setupNotifications(Map<String, dynamic>? config) async {
     }
     await _plugin.cancel(id: 2);
     if (daily['enabled'] == true) {
-      // The phone's time zone isn't needed: the next time is worked out in local time, then repeats every 24 h.
       tzdata.initializeTimeZones();
       final now = DateTime.now();
       var next = DateTime(now.year, now.month, now.day, (daily['hour'] as num?)?.toInt() ?? 9, (daily['minute'] as num?)?.toInt() ?? 0);

@@ -78,7 +78,10 @@ export function collectUploadIds(value, out = new Set()) {
   else if (value && typeof value === 'object') {
     for (const [k, v] of Object.entries(value)) {
       if ((k === 'customIcon' || k.endsWith('Upload')) && typeof v === 'string' && v) out.add(v);
-      else collectUploadIds(v, out);
+      else if (typeof v === 'string' && v) {
+        const m = /\/api\/(?:assets|uploads)\/([a-f0-9]{24})/i.exec(v);
+        if (m) out.add(m[1]);
+      } else collectUploadIds(v, out);
     }
   }
   return out;
@@ -93,15 +96,27 @@ export const FEATURES = {
   map: { perms: [] },
   scanner: { perms: ['android.permission.CAMERA'] },
   photo: { perms: [] },
+  camera: { perms: ['android.permission.CAMERA'] },
+  videorecord: { perms: ['android.permission.CAMERA', 'android.permission.RECORD_AUDIO'] },
   location: { perms: ['android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION'] },
   share: { perms: [] },
   pdf: { perms: [] },
   files: { perms: [] },
   notifications: { perms: ['android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED'], desugar: true },
+  audiorecord: { perms: ['android.permission.RECORD_AUDIO'] },
+  docscan: { perms: ['android.permission.CAMERA'] },
+  biometric: { perms: ['android.permission.USE_BIOMETRIC'] },
+  bluetooth: { perms: ['android.permission.BLUETOOTH', 'android.permission.BLUETOOTH_ADMIN', 'android.permission.BLUETOOTH_SCAN', 'android.permission.BLUETOOTH_CONNECT', 'android.permission.ACCESS_FINE_LOCATION'] },
+  nfc: { perms: ['android.permission.NFC'] },
+  deviceinfo: { perms: [] },
+  permissions: { perms: ['android.permission.CAMERA', 'android.permission.ACCESS_FINE_LOCATION', 'android.permission.ACCESS_COARSE_LOCATION', 'android.permission.RECORD_AUDIO', 'android.permission.READ_CONTACTS', 'android.permission.POST_NOTIFICATIONS'] },
+  contacts: { perms: ['android.permission.READ_CONTACTS'] },
+  qrgen: { perms: [] },
+  deeplink: { perms: [] },
 };
 
 /** Keeps only the used features: stubs replace the others' code, and their packages leave pubspec.yaml. */
-export function applyFeatures(appDir, used) {
+export function applyFeatures(appDir, used, { schemes = [] } = {}) {
   const pub = path.join(appDir, 'pubspec.yaml');
   const lines = fs.readFileSync(pub, 'utf8').split('\n').filter((l) => {
     const m = /#\s*feature:(\w+)/.exec(l);
@@ -110,7 +125,8 @@ export function applyFeatures(appDir, used) {
   fs.writeFileSync(pub, lines.join('\n'));
   for (const f of Object.keys(FEATURES)) {
     if (used.has(f)) continue;
-    fs.copyFileSync(path.join(TEMPLATE_DIR, 'stubs', `${f}.dart`), path.join(appDir, 'lib/features', `${f}.dart`));
+    const stub = path.join(TEMPLATE_DIR, 'stubs', `${f}.dart`);
+    if (fs.existsSync(stub)) fs.copyFileSync(stub, path.join(appDir, 'lib/features', `${f}.dart`));
   }
   const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
   let src = fs.readFileSync(manifest, 'utf8');
@@ -127,8 +143,47 @@ export function applyFeatures(appDir, used) {
       + '            <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/><action android:name="android.intent.action.MY_PACKAGE_REPLACED"/></intent-filter>\n'
       + '        </receiver>\n    </application>');
   }
+  if (used.has('deeplink') || schemes.length > 0) {
+    const cleanSchemes = [...new Set((schemes.length ? schemes : ['oryqen']).map((s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '')).filter(Boolean))];
+    for (const sch of cleanSchemes) {
+      if (!src.includes(`android:scheme="${sch}"`)) {
+        const filter = `<intent-filter><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><category android:name="android.intent.category.BROWSABLE"/><data android:scheme="${sch}"/></intent-filter>`;
+        src = src.replace('</activity>', `            ${filter}\n        </activity>`);
+      }
+    }
+  }
   fs.writeFileSync(manifest, src);
   if ([...used].some((f) => FEATURES[f]?.desugar)) enableDesugaring(appDir);
+  if (used.has('biometric')) enableFragmentActivity(appDir);
+}
+
+// local_auth requires FlutterFragmentActivity instead of FlutterActivity on Android.
+function enableFragmentActivity(appDir) {
+  const srcRoot = path.join(appDir, 'android/app/src/main');
+  if (!fs.existsSync(srcRoot)) return;
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (ent.name === 'MainActivity.kt' || ent.name === 'MainActivity.java') {
+        const text = fs.readFileSync(full, 'utf8');
+        if (text.includes('FlutterActivity') && !text.includes('FlutterFragmentActivity')) {
+          fs.writeFileSync(full, text.replaceAll('FlutterActivity', 'FlutterFragmentActivity'));
+        }
+      }
+    }
+  };
+  walk(srcRoot);
+}
+
+export function collectDeepLinkSchemes(schema) {
+  const out = new Set();
+  const walk = (list) => (list || []).forEach((c) => {
+    if (c.type === 'deeplink') out.add((c.props?.scheme || 'oryqen').toLowerCase().replace(/[^a-z0-9]/g, '') || 'oryqen');
+    if (c.children) walk(c.children);
+  });
+  for (const s of schema?.screens || []) walk(s.components);
+  return [...out];
 }
 
 // flutter_local_notifications needs Java 8+ library desugaring.
@@ -151,6 +206,13 @@ function enableDesugaring(appDir) {
  * `project` = { name, packageName, schema, previewer? }; `uploads` = [{ id, mime, data: Buffer }] for every image
  * the schema uses; `api` = the app's backend address object or null; `log(line)` reports progress.
  */
+/** The version Android shows and compares on update: pubspec's "version: 1.2.3+4". */
+export function setVersion(appDir, name, code) {
+  if (!name && !code) return;
+  const file = path.join(appDir, 'pubspec.yaml');
+  fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace(/^version:.*$/m, `version: ${name || '1.0.0'}+${code || 1}`));
+}
+
 export function overlayProject(appDir, project, { uploads = [], api = null, log = () => {} } = {}) {
   fs.rmSync(path.join(appDir, 'lib'), { recursive: true, force: true });
   fs.rmSync(path.join(appDir, 'test'), { recursive: true, force: true });
@@ -180,8 +242,9 @@ export function overlayProject(appDir, project, { uploads = [], api = null, log 
       JSON.stringify({ name: project.name, ...project.schema, uploads: map, ...(api ? { api } : {}) }, null, 2)
     );
     const used = usedFeatures(project.schema);
+    const schemes = collectDeepLinkSchemes(project.schema);
     log(`Features used: ${[...used].join(', ') || 'none'}`);
-    applyFeatures(appDir, used);
+    applyFeatures(appDir, used, { schemes });
     if (api) {
       log(`Backend address inside the app: ${api.url}`);
       if (api.url.startsWith('http://')) allowNetwork(appDir); // a computer on the same Wi-Fi
@@ -189,4 +252,5 @@ export function overlayProject(appDir, project, { uploads = [], api = null, log 
   }
   setApplicationId(appDir, project.packageName);
   setAppLabel(appDir, project.name);
+  setVersion(appDir, project.versionName, project.versionCode);
 }

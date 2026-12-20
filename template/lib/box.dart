@@ -30,6 +30,18 @@ Color _alpha(Color c, double opacity) => c.withValues(alpha: (opacity / 100).cla
 
 bool isBoxComponent(Map<String, dynamic> c) => c['type'] == 'box';
 
+/// A "canvas" box is a free design, drawn at a fixed width and scaled to the phone (web: FitWidth).
+bool isCanvasBox(Map<String, dynamic> c) => isBoxComponent(c) && _m(c['props'])['containerType'] == 'canvas';
+
+Widget fitCanvas(Map<String, dynamic> c, Widget box) {
+  final size = _m(_m(c['props'])['size']);
+  final w = _d(_m(size['width'])['value'], 360), h = _d(_m(size['height'])['value'], 720);
+  return AspectRatio(
+    aspectRatio: w / h,
+    child: FittedBox(fit: BoxFit.fill, child: SizedBox(width: w, height: h, child: box)),
+  );
+}
+
 const _families = <String, String>{
   'sans': 'sans-serif',
   'serif': 'serif',
@@ -110,8 +122,41 @@ class BoxEnv {
   }
 }
 
+/// The invisible box a styled component (any non-box with a "style") is drawn in.
+Map<String, dynamic> styledBoxOf(Map<String, dynamic> c) {
+  final st = _m(c['style']);
+  final size = _m(st['size']);
+  return {
+    'id': '${c['id']}~style',
+    'type': 'box',
+    'props': {
+      'name': 'Style',
+      'layout': {'type': 'flex', 'direction': 'column', 'align': 'stretch', 'justify': 'start', 'wrap': false, 'stackOnMobile': false},
+      'grid': <String, dynamic>{},
+      'position': {'type': 'static'},
+      'overflow': {'mode': 'visible'},
+      'states': {'cursor': 'auto'},
+      'animation': {'entrance': 'none', 'loop': 'none'},
+      'responsive': <String, dynamic>{},
+      'locked': false,
+      'hidden': false,
+      ...st,
+      'size': {
+        'width': size['width'] ?? {'mode': 'fill', 'value': 100},
+        'height': size['height'] ?? {'mode': 'auto', 'value': 100},
+        ...size,
+      },
+    },
+    'children': [{...c}..remove('style')],
+  };
+}
+
 bool boxShownOn(Map<String, dynamic> c, String device) {
-  if (!isBoxComponent(c)) return true;
+  if (!isBoxComponent(c)) {
+    // A styled component can be hidden on some devices.
+    final devices = (_m(_m(c['style'])['visibility'])['devices'] as List?);
+    return devices == null || devices.contains(device);
+  }
   final p = _m(c['props']);
   if (_b(p['hidden'])) return false;
   final devices = (_m(p['visibility'])['devices'] as List?) ?? const ['mobile', 'tablet', 'desktop'];

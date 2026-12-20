@@ -5,18 +5,24 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 const bool scannerAvailable = true;
 
 /// Opens the camera; returns the scanned text, or null when cancelled.
-Future<String?> scanCode(BuildContext context) => Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const _ScanPage(), fullscreenDialog: true),
+/// formatMode: all | retail | code128
+Future<String?> scanCode(BuildContext context, {String formatMode = 'all'}) => Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => _ScanPage(formatMode: formatMode), fullscreenDialog: true),
     );
 
 class _ScanPage extends StatefulWidget {
-  const _ScanPage();
+  const _ScanPage({this.formatMode = 'all'});
+  final String formatMode;
   @override
   State<_ScanPage> createState() => _ScanPageState();
 }
 
 class _ScanPageState extends State<_ScanPage> {
-  final controller = MobileScannerController(formats: const [BarcodeFormat.all]);
+  late final MobileScannerController controller = MobileScannerController(formats: switch (widget.formatMode) {
+    'retail' => const [BarcodeFormat.ean13, BarcodeFormat.ean8, BarcodeFormat.upcA, BarcodeFormat.upcE],
+    'code128' => const [BarcodeFormat.code128, BarcodeFormat.code39, BarcodeFormat.qrCode],
+    _ => const [BarcodeFormat.all],
+  });
   bool done = false;
 
   @override

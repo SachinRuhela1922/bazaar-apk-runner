@@ -7,6 +7,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app_state.dart';
+
 const dataActions = {'save', 'login', 'signup', 'logout', 'forgot', 'reset'};
 
 class FormFieldHandle {
@@ -97,6 +99,7 @@ class AppData extends ChangeNotifier {
     try {
       final res = await _call('/auth/me');
       final role = ((res as Map)['user'] as Map)['role'];
+      AppState.instance.setUser((res['user'] as Map).cast<String, dynamic>());
       if ('$role' != _role) {
         await _setRole(role);
         _changed();
@@ -134,7 +137,12 @@ class AppData extends ChangeNotifier {
   }
 
   /// Puts the tapped row's values where a text or image says {{column}}.
-  String fill(String s) => s.replaceAllMapped(RegExp(r'\{\{\s*([a-z0-9_]+)\s*\}\}'), (m) => '${picked?.row[m[1]] ?? ''}');
+  String fill(String s) => s.replaceAllMapped(RegExp(r'\{\{\s*([A-Za-z0-9_.]+)\s*\}\}'), (m) {
+        final name = m[1]!;
+        if (picked != null && picked!.row.containsKey(name)) return '${picked!.row[name] ?? ''}';
+        if (AppState.instance.owns(name)) return stateText(AppState.instance.lookup(name));
+        return '';
+      });
 
   /// A picked row belongs to one screen only.
   void setScreen(String id) {
@@ -168,6 +176,7 @@ class AppData extends ChangeNotifier {
     _token = token;
     final prefs = await SharedPreferences.getInstance();
     token.isEmpty ? await prefs.remove(_tokenKey) : await prefs.setString(_tokenKey, token);
+    if (token.isEmpty) AppState.instance.setUser(null);
   }
 
   Future<dynamic> _call(String path, {String method = 'GET', Map<String, dynamic>? body}) async {
@@ -229,6 +238,99 @@ class AppData extends ChangeNotifier {
     }
     if (status >= 300) throw DataError((data is Map ? data['error'] as String? : null) ?? 'Upload failed ($status)');
     return absolute('${(data as Map)['url']}');
+  }
+
+  // ---- Cloud files (cloud vault / cloud uploader) --------------------------
+  final storageChanged = ValueNotifier<int>(0); // a file was added or removed: vaults reload
+
+  String get _storageBase => '$baseUrl/app-api/${Uri.encodeComponent(appId)}/storage';
+
+  Future<Map<String, dynamic>> _storageJson(String method, String url, {Object? body}) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    int status;
+    dynamic data;
+    try {
+      final req = await client.openUrl(method, Uri.parse(url));
+      if (_token.isNotEmpty) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
+      if (body != null) {
+        req.headers.contentType = ContentType.json;
+        req.add(utf8.encode(jsonEncode(body)));
+      }
+      final res = await req.close().timeout(const Duration(seconds: 20));
+      status = res.statusCode;
+      final text = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
+      try {
+        data = jsonDecode(text);
+      } catch (_) {
+        data = null;
+      }
+    } catch (_) {
+      throw const DataError("Can't reach the server. Check your internet.");
+    } finally {
+      client.close();
+    }
+    if (status == 401) throw const DataError('Please log in to use your files.');
+    if (status >= 300) throw DataError((data is Map ? data['error'] as String? : null) ?? 'Something went wrong ($status)');
+    return data is Map ? data.cast<String, dynamic>() : <String, dynamic>{};
+  }
+
+  /// Files this person may see. [folder] "/" or empty means every folder; [mine] limits it to their own files.
+  Future<Map<String, dynamic>> storageList({String folder = '/', bool mine = true}) {
+    final q = <String, String>{if (folder.isNotEmpty && folder != '/') 'folder': folder, if (mine) 'mine': '1'};
+    return _storageJson('GET', '$_storageBase${q.isEmpty ? '' : '?${Uri(queryParameters: q).query}'}');
+  }
+
+  /// Sends one file with a progress callback (0..1). Returns the stored file's details.
+  Future<Map<String, dynamic>> storageUpload(Uint8List bytes, {required String name, required String mime, required String visibility, required String folder, void Function(double)? onProgress}) async {
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
+    int status;
+    dynamic data;
+    try {
+      final req = await client.postUrl(Uri.parse('$_storageBase/upload'));
+      if (_token.isNotEmpty) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $_token');
+      req.headers.set('x-storage-meta', base64Encode(utf8.encode(jsonEncode({'name': name, 'mime': mime, 'visibility': visibility, 'folder': folder}))));
+      req.headers.contentType = ContentType.binary;
+      req.contentLength = bytes.length;
+      const chunk = 32 * 1024;
+      var sent = 0;
+      while (sent < bytes.length) {
+        final end = (sent + chunk).clamp(0, bytes.length);
+        req.add(bytes.sublist(sent, end));
+        sent = end;
+        await req.flush();
+        onProgress?.call(sent / bytes.length);
+      }
+      final res = await req.close().timeout(const Duration(seconds: 120));
+      status = res.statusCode;
+      final text = await res.transform(utf8.decoder).join().timeout(const Duration(seconds: 20));
+      try {
+        data = jsonDecode(text);
+      } catch (_) {
+        data = null;
+      }
+    } catch (_) {
+      throw const DataError("Couldn't upload the file. Check your internet.");
+    } finally {
+      client.close();
+    }
+    if (status == 401 || (status == 403 && _token.isEmpty)) throw const DataError('Please log in to upload files.');
+    if (status == 403) throw DataError((data is Map ? data['error'] as String? : null) ?? 'You are not allowed to upload.');
+    if (status >= 300) throw DataError((data is Map ? data['error'] as String? : null) ?? 'Upload failed ($status)');
+    storageChanged.value++;
+    return ((data as Map)['file'] as Map?)?.cast<String, dynamic>() ?? <String, dynamic>{};
+  }
+
+  /// A link that opens the file: public files open directly, private ones get a short-lived signed link.
+  Future<String> storageLink(Map<String, dynamic> file) async {
+    final id = Uri.encodeComponent('${file['id']}');
+    if (file['visibility'] == 'public') return '$_storageBase/$id/download';
+    final res = await _storageJson('POST', '$_storageBase/$id/sign', body: <String, dynamic>{});
+    return absolute('${res['url'] ?? res['path'] ?? ''}');
+  }
+
+  Future<void> storageDelete(String id) async {
+    await _storageJson('DELETE', '$_storageBase/${Uri.encodeComponent(id)}');
+    storageChanged.value++;
   }
 
   String _path(String name, [String? id]) => '/call/${Uri.encodeComponent(name)}${id == null ? '' : '/${Uri.encodeComponent(id)}'}';
@@ -316,6 +418,7 @@ class AppData extends ChangeNotifier {
         final res = await _call('/auth/$type', method: 'POST', body: form);
         await _setToken('${(res as Map)['token']}');
         await _setRole((res['user'] as Map?)?['role']);
+        if (res['user'] is Map) AppState.instance.setUser((res['user'] as Map).cast<String, dynamic>());
       } else {
         final name = '${api['name']}';
         switch (op) {

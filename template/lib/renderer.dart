@@ -61,10 +61,14 @@ class ScreenBody extends StatelessWidget {
     // "Fixed on screen" boxes float over the scrolling content.
     final fixed = all.where((c) => posOf(c) == 'fixed').toList();
     final comps = all.where((c) => posOf(c) != 'fixed').toList();
-    Widget item(Map<String, dynamic> c) => isBoxComponent(c) ? BoxWidget(key: ValueKey(c['id']), c: c, env: env, topLevel: true) : buildComponent(context, c);
+    Widget item(Map<String, dynamic> c) {
+      if (!isBoxComponent(c)) return buildComponent(context, c);
+      final box = BoxWidget(key: ValueKey(c['id']), c: c, env: env, topLevel: true);
+      return isCanvasBox(c) ? fitCanvas(c, box) : box;
+    }
     // Boxes span the full width (their own margin / padding place them); other components get the usual 16 px sides.
     EdgeInsets padFor(int index, Map<String, dynamic> c) =>
-        EdgeInsets.fromLTRB(isBoxComponent(c) ? 0 : 16, index == 0 ? 16 : 12, isBoxComponent(c) ? 0 : 16, 0);
+        EdgeInsets.fromLTRB(isBoxComponent(c) ? 0 : 16, isCanvasBox(c) ? 0 : (index == 0 ? 16 : 12), isBoxComponent(c) ? 0 : 16, 0);
 
     final head = header;
     final sidebar = side;
@@ -133,6 +137,12 @@ class ScreenBody extends StatelessWidget {
     return Positioned(left: left, right: right, top: top, bottom: bottom, child: w);
   }
 
-  Widget buildComponent(BuildContext context, Map<String, dynamic> c) =>
-      buildLeaf(context, c, LeafEnv(onAction: _boxAction, onNavigate: onNavigate, uploads: uploads));
+  Widget buildComponent(BuildContext context, Map<String, dynamic> c) {
+    final leafEnv = LeafEnv(onAction: _boxAction, onNavigate: onNavigate, uploads: uploads);
+    // A component with its own "style" is drawn inside an invisible box that holds the style (same as the editor).
+    // The component is built inside that box, so it picks up the box's text settings (font, size, colour).
+    if (c['style'] is! Map) return buildLeaf(context, c, leafEnv);
+    final env = BoxEnv.of(context, uploads: uploads, onAction: _boxAction, leaf: (ctx, k) => buildLeaf(ctx, k, leafEnv));
+    return BoxWidget(key: ValueKey('${c['id']}~style'), c: styledBoxOf(c), env: env);
+  }
 }

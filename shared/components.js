@@ -33,6 +33,10 @@ export const ACTIONS = [
   { value: 'email', label: 'Send email', needs: 'email', message: true },
   { value: 'share', label: 'Share text / link', message: true },
   { value: 'language', label: 'Change app language', needs: 'language' },
+  { value: 'setState', label: 'Set state value', needs: 'state' },
+  { value: 'incrementState', label: 'Increment state number', needs: 'state' },
+  { value: 'toggleState', label: 'Toggle state boolean', needs: 'state' },
+  { value: 'emitEvent', label: 'Emit global event', needs: 'event' },
   { value: 'toggle', label: 'Collapse / expand this box', boxOnly: true },
   { value: 'save', label: 'Run API (add / update / delete)', needs: 'api' },
   { value: 'login', label: 'Log in', needs: 'auth' },
@@ -95,10 +99,47 @@ export const COMPONENTS = {
   button: {
     group: 'basic', label: 'Button',
     fields: {
-      text: { type: 'text', max: 60, i18n: true, default: 'Continue', label: 'Text' },
-      variant: { type: 'select', options: opts('filled', 'outlined', 'tonal', 'text'), default: 'filled', label: 'Style' },
-      icon: { type: 'icon', default: '', label: 'Icon' },
-      action: { type: 'action', default: null, label: 'When tapped' },
+      text: { type: 'text', max: 60, i18n: true, required: true, default: 'Continue', section: 'content', label: 'Text', description: 'Label displayed inside the button.' },
+      icon: { type: 'icon', default: '', section: 'content', label: 'Icon', description: 'Optional leading icon next to button text.' },
+      variant: {
+        type: 'select', renderAs: 'radio',
+        options: [['filled', 'Solid'], ['gradient', 'Gradient'], ['outlined', 'Outlined'], ['tonal', 'Tonal'], ['text', 'Text']],
+        default: 'filled', section: 'appearance', label: 'Variant',
+        description: 'Visual button style. Selecting Gradient reveals Start Color, End Color, and Angle.',
+      },
+      solidColor: {
+        type: 'color', default: null, nullable: true, section: 'appearance', label: 'Solid Color',
+        description: 'Custom button fill or outline color (empty uses theme primary).',
+        show: (p) => (p.variant || 'filled') !== 'gradient',
+      },
+      gradientStart: {
+        type: 'color', default: '#2563EB', section: 'appearance', label: 'Gradient Start Color',
+        description: 'Starting color of the linear gradient fill.',
+        show: (p) => p.variant === 'gradient',
+      },
+      gradientEnd: {
+        type: 'color', default: '#7C3AED', section: 'appearance', label: 'Gradient End Color',
+        description: 'Ending color of the linear gradient fill.',
+        show: (p) => p.variant === 'gradient',
+      },
+      gradientAngle: {
+        type: 'number', min: 0, max: 360, step: 5, unit: '°', default: 135, section: 'appearance', label: 'Gradient Angle',
+        description: 'Direction angle in degrees for the gradient background.',
+        show: (p) => p.variant === 'gradient',
+      },
+      textColor: {
+        type: 'color', default: null, nullable: true, section: 'appearance', label: 'Text Color',
+        description: 'Override button text and icon color.',
+      },
+      size: {
+        type: 'select', options: [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']],
+        default: 'md', section: 'layout', label: 'Button Size', description: 'Controls height and padding preset.',
+      },
+      fullWidth: { type: 'bool', default: true, section: 'layout', label: 'Full Width', description: 'Stretch button across the available row width.' },
+      radius: { type: 'number', min: 0, max: 60, unit: 'px', default: 12, section: 'border', label: 'Corner Radius', description: 'Rounded corners in pixels.' },
+      disabled: { type: 'bool', default: false, section: 'states', label: 'Disabled', description: 'Prevent interactions and display disabled styling.' },
+      loading: { type: 'bool', default: false, section: 'states', label: 'Loading Spinner', description: 'Display busy indicator and block duplicate taps.' },
+      action: { type: 'action', default: null, section: 'actions', label: 'When tapped', description: 'Action executed when user taps the button.' },
     },
   },
   input: {
@@ -424,7 +465,7 @@ export const COMPONENTS = {
     },
   },
   stepper: {
-    group: 'nav', label: 'Step navigation',
+    group: 'nav', label: 'Stepper',
     fields: {
       steps: { type: 'textlist', maxItems: 8, max: 30, i18n: true, default: ['Cart', 'Address', 'Payment', 'Done'], label: 'Steps' },
       current: { type: 'number', min: 1, max: 8, default: 2, label: 'Current step' },
@@ -1754,11 +1795,802 @@ export const COMPONENTS = {
       action: ACTION_FIELD,
     },
   },
+
+  /* ---- Page sections: ready-made blocks for the top of a page, promos and info ---- */
+  hero: {
+    group: 'sections', label: 'Hero banner',
+    fields: {
+      title: { type: 'text', max: 80, i18n: true, default: 'Welcome to our app', label: 'Heading' },
+      subtitle: { type: 'text', max: 200, i18n: true, default: 'Everything you need, right in your pocket.', label: 'Sub-heading' },
+      button: { type: 'text', max: 30, i18n: true, default: 'Get started', label: 'Button text (empty = hide)' },
+      src: { type: 'url', default: '', label: 'Background image link' },
+      srcUpload: { type: 'upload', default: null, label: 'Or upload a background image' },
+      height: { type: 'number', min: 140, max: 600, unit: 'px', default: 220, label: 'Height' },
+      align: { type: 'select', options: [['left', 'Left'], ['center', 'Centre']], default: 'left', label: 'Text align' },
+      overlay: { type: 'number', min: 0, max: 90, unit: '%', default: 35, label: 'Darken the image' },
+      textColor: { type: 'color', default: '#FFFFFF', label: 'Text colour' },
+      color: COLOR(),
+      action: ACTION_FIELD,
+    },
+  },
+  alertbox: {
+    group: 'sections', label: 'Alert / notice',
+    fields: {
+      kind: { type: 'select', options: [['info', 'Info'], ['success', 'Success'], ['warning', 'Warning'], ['error', 'Error']], default: 'info', label: 'Kind' },
+      title: { type: 'text', max: 60, i18n: true, default: 'Good to know', label: 'Title (empty = none)' },
+      message: { type: 'text', max: 240, i18n: true, default: 'Your changes are saved automatically.', label: 'Message' },
+      dismissible: { type: 'bool', default: true, label: 'Can be closed with ✕' },
+    },
+  },
+  cta: {
+    group: 'sections', label: 'Call to action',
+    fields: {
+      title: { type: 'text', max: 80, i18n: true, default: 'Ready to get started?', label: 'Heading' },
+      subtitle: { type: 'text', max: 200, i18n: true, default: 'Join thousands of happy customers today.', label: 'Text' },
+      button: { type: 'text', max: 30, i18n: true, default: 'Sign up free', label: 'Main button' },
+      action: ACTION_FIELD,
+      button2: { type: 'text', max: 30, i18n: true, default: '', label: 'Second button (empty = hide)' },
+      action2: { type: 'action', default: null, label: 'When the second button is tapped' },
+      color: COLOR(),
+      colorTo: { type: 'color', default: null, nullable: true, label: 'Gradient end colour (empty = plain)' },
+    },
+  },
+  featuregrid: {
+    group: 'sections', label: 'Feature grid',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Why choose us', label: 'Title (empty = none)' },
+      columns: { type: 'select', options: [['1', '1 column'], ['2', '2 columns']], default: '2', label: 'Columns' },
+      items: {
+        type: 'objlist', maxItems: 12, label: 'Features', itemLabel: 'Feature',
+        fields: {
+          icon: { type: 'icon', default: 'star', label: 'Icon' },
+          title: { type: 'text', max: 40, i18n: true, default: 'Feature', label: 'Title' },
+          text: { type: 'text', max: 120, i18n: true, default: 'A short line about it.', label: 'Text' },
+        },
+        default: [
+          { icon: 'star', title: 'Top quality', text: 'Carefully checked, every time.' },
+          { icon: 'truck', title: 'Fast delivery', text: 'At your door in 2 days.' },
+          { icon: 'heart', title: 'Loved by users', text: 'Rated 4.8 by our community.' },
+          { icon: 'bell', title: 'Live updates', text: 'Always know what is happening.' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  profilecard: {
+    group: 'sections', label: 'Profile card',
+    fields: {
+      name: { type: 'text', max: 60, i18n: true, default: 'Aarav Sharma', label: 'Name' },
+      role: { type: 'text', max: 60, i18n: true, default: 'Class Teacher · Mathematics', label: 'Role / subtitle' },
+      bio: { type: 'text', max: 240, i18n: true, default: '12 years of teaching experience. Loves making numbers friendly.', label: 'About' },
+      src: { type: 'url', default: '', label: 'Photo link' },
+      srcUpload: { type: 'upload', default: null, label: 'Or upload a photo' },
+      stats: {
+        type: 'objlist', maxItems: 4, label: 'Numbers', itemLabel: 'Number',
+        fields: {
+          value: { type: 'text', max: 12, default: '120', label: 'Number' },
+          label: { type: 'text', max: 20, i18n: true, default: 'Students', label: 'Label' },
+        },
+        default: [{ value: '120', label: 'Students' }, { value: '12', label: 'Years' }, { value: '4.9', label: 'Rating' }],
+      },
+      button: { type: 'text', max: 30, i18n: true, default: 'Message', label: 'Button text (empty = hide)' },
+      color: COLOR(),
+      action: ACTION_FIELD,
+    },
+  },
+  checklist: {
+    group: 'sections', label: 'Checklist',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Today\'s tasks', label: 'Title (empty = none)' },
+      showProgress: { type: 'bool', default: true, label: 'Show progress bar' },
+      items: {
+        type: 'objlist', maxItems: 30, label: 'Tasks', itemLabel: 'Task',
+        fields: {
+          text: { type: 'text', max: 100, i18n: true, default: 'New task', label: 'Task' },
+          done: { type: 'bool', default: false, label: 'Already done' },
+        },
+        default: [{ text: 'Finish homework', done: true }, { text: 'Pack the school bag', done: false }, { text: 'Read for 20 minutes', done: false }],
+      },
+      color: COLOR(),
+    },
+  },
+  socialbar: {
+    group: 'sections', label: 'Social links',
+    fields: {
+      title: { type: 'text', max: 40, i18n: true, default: 'Follow us', label: 'Title (empty = none)' },
+      shape: { type: 'select', options: [['circle', 'Circle'], ['rounded', 'Rounded square']], default: 'circle', label: 'Shape' },
+      align: { type: 'select', options: [['start', 'Left'], ['center', 'Centre'], ['end', 'Right']], default: 'center', label: 'Align' },
+      items: {
+        type: 'objlist', maxItems: 8, label: 'Links', itemLabel: 'Link',
+        fields: {
+          network: { type: 'select', options: [['instagram', 'Instagram'], ['facebook', 'Facebook'], ['x', 'X (Twitter)'], ['youtube', 'YouTube'], ['linkedin', 'LinkedIn'], ['whatsapp', 'WhatsApp'], ['telegram', 'Telegram'], ['website', 'Website']], default: 'instagram', label: 'Network' },
+          url: { type: 'url', default: '', label: 'Link (https://…)' },
+        },
+        default: [{ network: 'instagram', url: '' }, { network: 'facebook', url: '' }, { network: 'youtube', url: '' }, { network: 'whatsapp', url: '' }],
+      },
+    },
+  },
+  schedule: {
+    group: 'sections', label: 'Timetable / schedule',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'This week', label: 'Title (empty = none)' },
+      items: {
+        type: 'objlist', maxItems: 40, label: 'Entries', itemLabel: 'Entry',
+        fields: {
+          day: { type: 'text', max: 20, i18n: true, default: 'Monday', label: 'Day / date (same text groups entries)' },
+          time: { type: 'text', max: 20, default: '9:00 AM', label: 'Time' },
+          title: { type: 'text', max: 60, i18n: true, default: 'Mathematics', label: 'What' },
+          place: { type: 'text', max: 40, i18n: true, default: 'Room 12', label: 'Where (optional)' },
+        },
+        default: [
+          { day: 'Monday', time: '9:00 AM', title: 'Mathematics', place: 'Room 12' },
+          { day: 'Monday', time: '10:30 AM', title: 'Science lab', place: 'Lab 2' },
+          { day: 'Tuesday', time: '9:00 AM', title: 'English', place: 'Room 7' },
+          { day: 'Tuesday', time: '11:00 AM', title: 'Sports', place: 'Ground' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  datacards: {
+    group: 'external', label: 'Data cards (any API)',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Products', label: 'Heading (empty = none)' },
+      url: { type: 'url', default: 'https://dummyjson.com/products', label: 'JSON API link (https://…)' },
+      itemsPath: { type: 'text', max: 60, default: 'products', label: 'Where the list is (empty = the answer itself is the list)', hint: 'Example: data.items' },
+      limit: { type: 'number', min: 1, max: 50, default: 10, label: 'Max cards' },
+      layout: { type: 'select', options: [['grid2', 'Grid · 2 columns'], ['grid3', 'Grid · 3 columns'], ['list', 'List'], ['shelf', 'Sideways shelf']], default: 'grid2', label: 'Layout' },
+      searchBox: { type: 'bool', default: false, label: 'Show a search box' },
+      imageTpl: { type: 'text', max: 200, default: '{thumbnail}', label: 'Picture', hint: 'Write a field name in { }, e.g. {thumbnail} or {images.0}. Empty = no picture.' },
+      imageHeight: { type: 'number', min: 60, max: 280, unit: 'px', default: 130, label: 'Picture height' },
+      badgeTpl: { type: 'text', max: 120, default: '{discountPercentage|round}% OFF', label: 'Corner badge', hint: 'You can mix text and fields: {discountPercentage|round}% OFF. Hidden when the field is empty.' },
+      titleTpl: { type: 'text', max: 160, default: '{title}', label: 'Title' },
+      subtitleTpl: { type: 'text', max: 160, default: '{brand} · {category}', label: 'Small text' },
+      metaTpl: { type: 'text', max: 160, default: '{stock} in stock', label: 'Extra line' },
+      valueTpl: { type: 'text', max: 80, default: '${price}', label: 'Main value (price, amount…)' },
+      oldValueTpl: { type: 'text', max: 80, default: '', label: 'Old value (shown crossed out)' },
+      ratingTpl: { type: 'text', max: 60, default: '{rating|fix1}', label: 'Rating (shown with ★)' },
+      linkTpl: { type: 'text', max: 200, default: '', label: 'Link to open when a card is tapped', hint: 'A field with a web link, e.g. {url}. Empty = use the action below.' },
+      button: { type: 'text', max: 30, i18n: true, default: '', label: 'Button text on each card (empty = no button)' },
+      action: ACTION_FIELD,
+      emptyText: { type: 'text', max: 80, i18n: true, default: 'Nothing to show', label: 'Text when there is no data' },
+      sample: { type: 'textarea', max: 6000, default: "[{\"title\":\"Essence Mascara Lash Princess\",\"category\":\"beauty\",\"price\":9.99,\"discountPercentage\":7.17,\"rating\":4.94,\"stock\":5,\"brand\":\"Essence\",\"thumbnail\":\"https://cdn.dummyjson.com/product-images/beauty/essence-mascara-lash-princess/thumbnail.webp\"},{\"title\":\"Eyeshadow Palette with Mirror\",\"category\":\"beauty\",\"price\":19.99,\"discountPercentage\":5.5,\"rating\":3.28,\"stock\":44,\"brand\":\"Glamour Beauty\",\"thumbnail\":\"https://cdn.dummyjson.com/product-images/beauty/eyeshadow-palette-with-mirror/thumbnail.webp\"},{\"title\":\"Powder Canister\",\"category\":\"beauty\",\"price\":14.99,\"discountPercentage\":18.14,\"rating\":3.82,\"stock\":59,\"brand\":\"Velvet Touch\",\"thumbnail\":\"https://cdn.dummyjson.com/product-images/beauty/powder-canister/thumbnail.webp\"}]", label: 'Sample data (JSON list) for preview and when offline', hint: 'Paste a few items of your real API answer.' },
+      color: COLOR(),
+    },
+  },
+  ticker: {
+    group: 'sections', label: 'Scrolling ticker',
+    fields: {
+      text: { type: 'text', max: 200, i18n: true, default: 'Free delivery on orders above ₹499  •  New arrivals every Friday', label: 'Text' },
+      speed: { type: 'number', min: 10, max: 120, unit: 'px/s', default: 40, label: 'Speed' },
+      color: COLOR(),
+      textColor: { type: 'color', default: '#FFFFFF', label: 'Text colour' },
+    },
+  },
+
+  /* ---------- Modern UI & Interaction ---------- */
+  bottomnavitem: {
+    group: 'nav', label: 'Bottom navigation item',
+    fields: {
+      label: { type: 'text', max: 24, i18n: true, default: 'Home', label: 'Tab label' },
+      icon: { type: 'icon', default: 'home', label: 'Icon', required: true },
+      active: { type: 'bool', default: true, label: 'Selected / active by default' },
+      badge: { type: 'text', max: 8, default: '3', label: 'Badge (dot, 1–99 or empty)' },
+      indicator: { type: 'select', options: [['pill', 'Active pill'], ['underline', 'Top bar'], ['dot', 'Bottom dot']], default: 'pill', label: 'Indicator style' },
+      showLabel: { type: 'bool', default: true, label: 'Show text label' },
+      color: COLOR(),
+      action: ACTION_FIELD,
+    },
+  },
+  navdrawer: {
+    group: 'nav', label: 'Drawer / navigation menu',
+    fields: {
+      mode: { type: 'select', options: [['inline', 'Inline panel'], ['drawer', 'Button opens drawer']], default: 'inline', label: 'Display mode' },
+      button: { type: 'text', max: 30, i18n: true, default: 'Open menu', label: 'Trigger button text', show: (p) => p.mode === 'drawer' },
+      title: { type: 'text', max: 50, i18n: true, default: 'Oryqen Workspace', label: 'Drawer title' },
+      subtitle: { type: 'text', max: 60, i18n: true, default: 'Pro Studio · Synced', label: 'Subtitle' },
+      headerIcon: { type: 'icon', default: 'dashboard', label: 'Header icon' },
+      items: {
+        type: 'objlist', maxItems: 10, label: 'Menu items', itemLabel: 'Item',
+        fields: {
+          label: { type: 'text', max: 40, i18n: true, default: 'Menu item', label: 'Label' },
+          icon: { type: 'icon', default: 'star', label: 'Icon' },
+          badge: { type: 'text', max: 12, default: '', label: 'Badge text' },
+          active: { type: 'bool', default: false, label: 'Active' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { label: 'Overview', icon: 'home', badge: '', active: true, action: null },
+          { label: 'Projects', icon: 'folder', badge: '10', active: false, action: null },
+          { label: 'Inbox', icon: 'mail', badge: '4', active: false, action: null },
+          { label: 'Analytics', icon: 'chart', badge: '', active: false, action: null },
+          { label: 'Settings', icon: 'settings', badge: '', active: false, action: null },
+        ],
+      },
+      footerText: { type: 'text', max: 60, i18n: true, default: 'v2.4 · Connected', label: 'Footer text' },
+      dark: { type: 'bool', default: false, label: 'Dark drawer surface' },
+      color: COLOR(),
+    },
+  },
+  headeractions: {
+    group: 'nav', label: 'App header actions',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Discover', label: 'Header title' },
+      subtitle: { type: 'text', max: 60, i18n: true, default: 'Updated just now', label: 'Subtitle (empty = hide)' },
+      showBack: { type: 'bool', default: true, label: 'Show back button' },
+      backAction: { type: 'action', default: null, label: 'Back button action', show: (p) => p.showBack },
+      showSearch: { type: 'bool', default: true, label: 'Show search button' },
+      searchAction: { type: 'action', default: null, label: 'Search button action', show: (p) => p.showSearch },
+      actions: {
+        type: 'objlist', maxItems: 4, label: 'Right action icons', itemLabel: 'Action',
+        fields: {
+          label: { type: 'text', max: 24, i18n: true, default: 'Alerts', label: 'Tooltip / label' },
+          icon: { type: 'icon', default: 'bell', label: 'Icon', required: true },
+          badge: { type: 'text', max: 6, default: '', label: 'Badge (e.g. 3)' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { label: 'Notifications', icon: 'bell', badge: '3', action: null },
+          { label: 'Cart', icon: 'cart', badge: '2', action: null },
+        ],
+      },
+      showAvatar: { type: 'bool', default: true, label: 'Show profile avatar' },
+      avatarInitials: { type: 'text', max: 4, default: 'AK', label: 'Avatar initials', show: (p) => p.showAvatar },
+      style: { type: 'select', options: [['light', 'Light card'], ['tinted', 'Theme tinted'], ['dark', 'Dark bar']], default: 'light', label: 'Bar style' },
+      color: COLOR(),
+    },
+  },
+  segmented: {
+    group: 'form', label: 'Segmented control',
+    fields: {
+      label: { type: 'text', max: 60, i18n: true, default: 'Billing cycle', label: 'Label (empty = hide)' },
+      options: { type: 'textlist', maxItems: 6, max: 24, i18n: true, default: ['Daily', 'Weekly', 'Monthly'], label: 'Segments' },
+      selected: { type: 'number', min: 0, max: 5, default: 1, label: 'Default active index (0+)' },
+      fullWidth: { type: 'bool', default: true, label: 'Stretch full width' },
+      size: { type: 'select', options: [['sm', 'Compact'], ['md', 'Standard']], default: 'md', label: 'Height' },
+      color: COLOR(),
+    },
+  },
+  togglegroup: {
+    group: 'form', label: 'Toggle button group',
+    fields: {
+      label: { type: 'text', max: 60, i18n: true, default: 'Select preferences', label: 'Label (empty = hide)' },
+      multiple: { type: 'bool', default: true, label: 'Allow selecting multiple' },
+      variant: { type: 'select', options: [['outline', 'Outlined'], ['soft', 'Soft tint'], ['solid', 'Filled']], default: 'outline', label: 'Button style' },
+      items: {
+        type: 'objlist', maxItems: 8, label: 'Buttons', itemLabel: 'Button',
+        fields: {
+          label: { type: 'text', max: 24, i18n: true, default: 'Option', label: 'Text' },
+          icon: { type: 'icon', default: 'star', label: 'Icon' },
+          active: { type: 'bool', default: false, label: 'Selected at start' },
+        },
+        default: [
+          { label: 'Fast Delivery', icon: 'truck', active: true },
+          { label: 'Gift Wrap', icon: 'star', active: false },
+          { label: 'Eco Pack', icon: 'heart', active: true },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  tooltip: {
+    group: 'nav', label: 'Tooltip',
+    fields: {
+      triggerText: { type: 'text', max: 40, i18n: true, default: 'How sync works', label: 'Trigger label' },
+      icon: { type: 'icon', default: 'info', label: 'Icon' },
+      message: { type: 'textarea', max: 240, i18n: true, default: 'Edits sync automatically to your connected Android phone over LAN.', label: 'Tooltip text' },
+      placement: { type: 'select', options: [['top', 'Above'], ['bottom', 'Below'], ['left', 'Left'], ['right', 'Right']], default: 'top', label: 'Placement' },
+      variant: { type: 'select', options: [['dark', 'Dark bubble'], ['light', 'Light card'], ['accent', 'Theme accent']], default: 'dark', label: 'Bubble style' },
+      defaultOpen: { type: 'bool', default: true, label: 'Shown by default' },
+      align: { ...ALIGN, default: 'center' },
+      color: COLOR(),
+    },
+  },
+  popover: {
+    group: 'nav', label: 'Popover',
+    fields: {
+      button: { type: 'text', max: 32, i18n: true, default: 'Quick actions', label: 'Trigger text' },
+      icon: { type: 'icon', default: 'settings', label: 'Trigger icon' },
+      title: { type: 'text', max: 50, i18n: true, default: 'Project options', label: 'Popover title' },
+      body: { type: 'textarea', max: 240, i18n: true, default: 'Manage preview settings or export a new build.', label: 'Body text' },
+      items: {
+        type: 'objlist', maxItems: 6, label: 'Action links', itemLabel: 'Action',
+        fields: {
+          label: { type: 'text', max: 32, i18n: true, default: 'Open', label: 'Label' },
+          icon: { type: 'icon', default: 'star', label: 'Icon' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { label: 'Share project', icon: 'globe', action: null },
+          { label: 'Duplicate screen', icon: 'folder', action: null },
+          { label: 'Help & docs', icon: 'help', action: null },
+        ],
+      },
+      placement: { type: 'select', options: [['bottom', 'Below trigger'], ['top', 'Above trigger']], default: 'bottom', label: 'Placement' },
+      defaultOpen: { type: 'bool', default: false, label: 'Open at start' },
+      align: { ...ALIGN, default: 'start' },
+      color: COLOR(),
+    },
+  },
+  alertdialog: {
+    group: 'nav', label: 'Dialog / alert dialog',
+    fields: {
+      button: { type: 'text', max: 32, i18n: true, default: 'Confirm action', label: 'Trigger button' },
+      variant: { type: 'select', options: [['filled', 'Filled'], ['outlined', 'Outlined'], ['danger', 'Destructive red']], default: 'outlined', label: 'Trigger style' },
+      kind: { type: 'select', options: [['confirm', 'Confirm'], ['info', 'Information'], ['warning', 'Warning'], ['destructive', 'Destructive']], default: 'destructive', label: 'Dialog type' },
+      title: { type: 'text', max: 60, i18n: true, default: 'Delete this item?', label: 'Dialog title' },
+      message: { type: 'textarea', max: 400, i18n: true, default: 'This action cannot be undone. Saved records and media will be permanently deleted.', label: 'Message' },
+      confirmText: { type: 'text', max: 24, i18n: true, default: 'Delete', label: 'Confirm button' },
+      cancelText: { type: 'text', max: 24, i18n: true, default: 'Cancel', label: 'Cancel button' },
+      confirmAction: ACTION_FIELD,
+      previewOpen: { type: 'bool', default: false, label: 'Show dialog open in preview' },
+      color: COLOR(),
+    },
+  },
+  navsheet: {
+    group: 'nav', label: 'Bottom navigation sheet',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Quick Navigation', label: 'Sheet title' },
+      subtitle: { type: 'text', max: 70, i18n: true, default: 'Tap handle to expand shortcuts', label: 'Subtitle' },
+      badge: { type: 'text', max: 16, default: '4 tools', label: 'Badge text' },
+      expanded: { type: 'bool', default: true, label: 'Expanded at start' },
+      items: {
+        type: 'objlist', maxItems: 8, label: 'Shortcut tiles', itemLabel: 'Tile',
+        fields: {
+          label: { type: 'text', max: 24, i18n: true, default: 'Action', label: 'Label' },
+          icon: { type: 'icon', default: 'star', label: 'Icon', required: true },
+          badge: { type: 'text', max: 10, default: '', label: 'Badge' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { label: 'Orders', icon: 'cart', badge: '2', action: null },
+          { label: 'Saved', icon: 'heart', badge: '', action: null },
+          { label: 'Wallet', icon: 'wallet', badge: '₹450', action: null },
+          { label: 'Support', icon: 'chat', badge: '', action: null },
+        ],
+      },
+      ctaText: { type: 'text', max: 32, i18n: true, default: 'New Order', label: 'Primary CTA (empty = hide)' },
+      ctaAction: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  floatinginput: {
+    group: 'form', label: 'Floating label input',
+    fields: {
+      label: { type: 'text', max: 60, i18n: true, default: 'Full name', label: 'Floating label' },
+      field: { type: 'column', default: '', label: 'Save to field (DB)', hint: 'Optional column name for Save / Login actions' },
+      placeholder: { type: 'text', max: 80, i18n: true, default: 'Enter your full name', label: 'Hint inside box' },
+      helper: { type: 'text', max: 100, i18n: true, default: 'Matches your government ID', label: 'Helper text' },
+      keyboard: { type: 'select', options: [['text', 'Text'], ['email', 'Email'], ['phone', 'Phone'], ['number', 'Number'], ['password', 'Password']], default: 'text', label: 'Input type' },
+      variant: { type: 'select', options: [['outlined', 'Outlined border'], ['filled', 'Soft filled']], default: 'outlined', label: 'Style' },
+      icon: { type: 'icon', default: 'person', label: 'Leading icon' },
+      clearable: { type: 'bool', default: true, label: 'Show clear (×) button' },
+      required: { type: 'bool', default: false, label: 'Required' },
+      color: COLOR(),
+    },
+  },
+  otpverify: {
+    group: 'forms2', label: 'OTP verification screen',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Verify your number', label: 'Heading' },
+      subtitle: { type: 'text', max: 140, i18n: true, default: 'Enter the 6-digit code sent to +91 •••••• 4210', label: 'Subtitle' },
+      icon: { type: 'icon', default: 'lock', label: 'Header icon' },
+      length: { type: 'number', min: 4, max: 8, default: 6, label: 'Number of digits' },
+      masked: { type: 'bool', default: false, label: 'Hide digits (••••)' },
+      seconds: { type: 'number', min: 10, max: 300, unit: 's', default: 30, label: 'Resend countdown' },
+      changeText: { type: 'text', max: 32, i18n: true, default: 'Change phone number', label: 'Secondary link text' },
+      changeAction: ACTION_FIELD,
+      buttonText: { type: 'text', max: 32, i18n: true, default: 'Verify & Continue', label: 'Verify button text' },
+      verifyAction: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  searchbar: {
+    group: 'form', label: 'Search bar',
+    fields: {
+      placeholder: { type: 'text', max: 80, i18n: true, default: 'Search products, screens, items…', label: 'Placeholder' },
+      variant: { type: 'select', options: [['pill', 'Pill'], ['rounded', 'Rounded box'], ['underlined', 'Underlined']], default: 'pill', label: 'Shape' },
+      showClear: { type: 'bool', default: true, label: 'Show clear button' },
+      showFilter: { type: 'bool', default: true, label: 'Show filter icon button' },
+      filterAction: { type: 'action', default: null, label: 'Filter button action', show: (p) => p.showFilter },
+      showMic: { type: 'bool', default: false, label: 'Show voice / mic icon' },
+      suggestions: { type: 'textlist', maxItems: 6, max: 24, i18n: true, default: ['Trending', 'Sneakers', 'Deals'], label: 'Quick search tags' },
+      color: COLOR(),
+    },
+  },
+  filterchips: {
+    group: 'layout', label: 'Filter chips',
+    fields: {
+      label: { type: 'text', max: 60, i18n: true, default: 'Filter results', label: 'Heading (empty = hide)' },
+      multiSelect: { type: 'bool', default: true, label: 'Allow multiple filters' },
+      showAll: { type: 'bool', default: true, label: 'Include "All / Reset" chip' },
+      allLabel: { type: 'text', max: 20, i18n: true, default: 'All', label: 'Reset chip text', show: (p) => p.showAll },
+      showCheck: { type: 'bool', default: true, label: 'Show checkmark on active' },
+      scroll: { type: 'bool', default: true, label: 'Horizontal scroll row' },
+      items: {
+        type: 'objlist', maxItems: 16, label: 'Filter options', itemLabel: 'Filter',
+        fields: {
+          label: { type: 'text', max: 30, i18n: true, default: 'Filter', label: 'Label' },
+          count: { type: 'text', max: 10, default: '', label: 'Count (e.g. 12)' },
+          active: { type: 'bool', default: false, label: 'Active at start' },
+        },
+        default: [
+          { label: 'In Stock', count: '24', active: true },
+          { label: 'Top Rated', count: '18', active: false },
+          { label: 'Free Shipping', count: '12', active: false },
+          { label: 'Under ₹999', count: '9', active: false },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  emptyillustration: {
+    group: 'basic', label: 'Empty state illustration',
+    fields: {
+      scene: { type: 'select', options: [['search', 'No search results'], ['cart', 'Empty shopping bag'], ['inbox', 'Empty inbox'], ['offline', 'No connection'], ['folder', 'Empty folder'], ['rocket', 'Ready to launch']], default: 'search', label: 'Illustration artwork' },
+      badge: { type: 'text', max: 24, i18n: true, default: 'EMPTY VIEW', label: 'Pill badge (empty = hide)' },
+      title: { type: 'text', max: 60, i18n: true, default: 'No matching results', label: 'Heading' },
+      subtitle: { type: 'text', max: 180, i18n: true, default: 'Try clearing active filters or searching with different keywords.', label: 'Description' },
+      button: { type: 'text', max: 30, i18n: true, default: 'Reset Filters', label: 'Primary button (empty = hide)' },
+      action: ACTION_FIELD,
+      secondaryButton: { type: 'text', max: 30, i18n: true, default: 'Browse All', label: 'Secondary button (empty = hide)' },
+      secondaryAction: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  skeleton: {
+    group: 'layout', label: 'Skeleton loader',
+    fields: {
+      variant: { type: 'select', options: [['card', 'Product / media cards'], ['list', 'List rows'], ['profile', 'Profile header'], ['article', 'Article lines'], ['grid', '2-column grid']], default: 'list', label: 'Placeholder layout' },
+      rows: { type: 'number', min: 1, max: 6, default: 3, label: 'Number of placeholders' },
+      showAvatar: { type: 'bool', default: true, label: 'Show avatar / thumbnail' },
+      animate: { type: 'bool', default: true, label: 'Shimmer pulse animation' },
+      radius: RADIUS(12),
+      color: { type: 'color', default: '#E2E8F0', label: 'Base shimmer colour' },
+    },
+  },
+  errorstate: {
+    group: 'basic', label: 'Error state',
+    fields: {
+      preset: { type: 'select', options: [['network', 'No internet / offline'], ['api', 'API request failed'], ['server', 'Server 500 error'], ['notfound', '404 Not found'], ['permission', 'Access denied']], default: 'network', label: 'Error preset' },
+      code: { type: 'text', max: 24, default: 'ERR_NETWORK', label: 'Error code badge' },
+      title: { type: 'text', max: 60, i18n: true, default: 'Connection lost', label: 'Heading' },
+      message: { type: 'textarea', max: 240, i18n: true, default: 'Unable to reach the API server right now. Check your network and try again.', label: 'Error details' },
+      retryText: { type: 'text', max: 28, i18n: true, default: 'Retry Request', label: 'Retry button' },
+      retryAction: ACTION_FIELD,
+      secondaryText: { type: 'text', max: 28, i18n: true, default: 'Go Back', label: 'Secondary button (empty = hide)' },
+      secondaryAction: ACTION_FIELD,
+      color: { type: 'color', default: '#DC2626', label: 'Error accent colour' },
+    },
+  },
+  pullrefresh: {
+    group: 'layout', label: 'Pull to refresh',
+    fields: {
+      idleText: { type: 'text', max: 50, i18n: true, default: 'Pull down or tap to refresh', label: 'Idle prompt' },
+      refreshingText: { type: 'text', max: 50, i18n: true, default: 'Syncing latest updates…', label: 'Refreshing text' },
+      updatedText: { type: 'text', max: 40, i18n: true, default: 'Updated just now', label: 'Timestamp label' },
+      items: {
+        type: 'objlist', maxItems: 12, label: 'Feed records', itemLabel: 'Record',
+        fields: {
+          title: { type: 'text', max: 60, i18n: true, default: 'Update', label: 'Title' },
+          subtitle: { type: 'text', max: 100, i18n: true, default: 'Record details', label: 'Subtitle' },
+          badge: { type: 'text', max: 16, default: 'NEW', label: 'Tag' },
+        },
+        default: [
+          { title: 'Order #4891 Confirmed', subtitle: 'Express pickup scheduled for 4:00 PM', badge: 'LIVE' },
+          { title: 'Inventory Synced', subtitle: '148 SKU variants updated from warehouse', badge: 'SYNC' },
+          { title: 'New Customer Review', subtitle: '5.0 ★ verified buyer rating posted', badge: '★ 5.0' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  infinitescroll: {
+    group: 'data', label: 'Infinite scroll',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Recent Activity', label: 'List heading' },
+      pageSize: { type: 'number', min: 2, max: 10, default: 3, label: 'Items per batch' },
+      loadingText: { type: 'text', max: 50, i18n: true, default: 'Loading more records…', label: 'Loading label' },
+      endText: { type: 'text', max: 50, i18n: true, default: 'You have reached the end', label: 'All loaded label' },
+      buttonText: { type: 'text', max: 28, i18n: true, default: 'Load more', label: 'Load more trigger text' },
+      items: {
+        type: 'objlist', maxItems: 20, label: 'Records pool', itemLabel: 'Record',
+        fields: {
+          title: { type: 'text', max: 60, i18n: true, default: 'Record', label: 'Title' },
+          subtitle: { type: 'text', max: 100, i18n: true, default: 'Metadata line', label: 'Subtitle' },
+          badge: { type: 'text', max: 16, default: '#01', label: 'Right badge' },
+        },
+        default: [
+          { title: 'Invoice #INV-1042', subtitle: 'Paid · UPI Instant · Today 10:15 AM', badge: '₹2,450' },
+          { title: 'Invoice #INV-1041', subtitle: 'Paid · Card Visa · Yesterday', badge: '₹1,199' },
+          { title: 'Invoice #INV-1040', subtitle: 'Refunded · Store Credit · 12 Dec', badge: '₹799' },
+          { title: 'Invoice #INV-1039', subtitle: 'Paid · NetBanking · 10 Dec', badge: '₹4,999' },
+          { title: 'Invoice #INV-1038', subtitle: 'Paid · UPI Instant · 08 Dec', badge: '₹649' },
+          { title: 'Invoice #INV-1037', subtitle: 'Paid · Wallet · 05 Dec', badge: '₹1,850' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  swipeitem: {
+    group: 'layout', label: 'Swipeable list item',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Weekly Product Digest', label: 'Title' },
+      subtitle: { type: 'text', max: 120, i18n: true, default: 'Swipe left or right to archive or delete this item', label: 'Subtitle' },
+      meta: { type: 'text', max: 24, default: '2m ago', label: 'Time / right label' },
+      icon: { type: 'icon', default: 'mail', label: 'Leading icon' },
+      leftLabel: { type: 'text', max: 16, i18n: true, default: 'Archive', label: 'Left swipe label' },
+      leftColor: { type: 'color', default: '#2563EB', label: 'Left swipe colour' },
+      leftAction: ACTION_FIELD,
+      rightLabel: { type: 'text', max: 16, i18n: true, default: 'Delete', label: 'Right swipe label' },
+      rightColor: { type: 'color', default: '#DC2626', label: 'Right swipe colour' },
+      rightAction: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+
+  /* ---------- Advanced Mobile & Native Hardware ---------- */
+  cameracapture: {
+    group: 'mobile', label: 'Camera', feature: 'photo',
+    fields: {
+      label: { type: 'text', max: 50, i18n: true, default: 'Capture Photo', label: 'Button label' },
+      cameraSide: { type: 'select', options: [['rear', 'Rear camera'], ['front', 'Front selfie camera']], default: 'rear', label: 'Default lens' },
+      quality: { type: 'number', min: 20, max: 100, unit: '%', default: 85, label: 'Image quality' },
+      allowGallery: { type: 'bool', default: true, label: 'Allow gallery fallback' },
+      height: { type: 'number', min: 120, max: 420, unit: 'px', default: 190, label: 'Preview height' },
+      field: { type: 'column', default: '', label: 'Save photo to DB field', hint: 'Optional column name for Save action' },
+      onCapture: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  videorecorder: {
+    group: 'mobile', label: 'Video recorder', feature: 'photo',
+    fields: {
+      label: { type: 'text', max: 50, i18n: true, default: 'Record Video', label: 'Button label' },
+      cameraSide: { type: 'select', options: [['rear', 'Rear camera'], ['front', 'Front camera']], default: 'rear', label: 'Default camera' },
+      maxSeconds: { type: 'number', min: 5, max: 300, unit: 's', default: 60, label: 'Max duration' },
+      aspect: { type: 'select', options: [['16:9', '16:9 Landscape'], ['4:3', '4:3 Classic'], ['9:16', '9:16 Vertical']], default: '16:9', label: 'Preview ratio' },
+      onRecord: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  audiorecorder: {
+    group: 'mobile', label: 'Audio recorder', feature: 'audiorecord',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Voice Note Recorder', label: 'Title' },
+      maxSeconds: { type: 'number', min: 10, max: 600, unit: 's', default: 120, label: 'Max duration' },
+      quality: { type: 'select', options: [['standard', 'AAC Standard (64 kbps)'], ['high', 'AAC High (128 kbps)']], default: 'high', label: 'Audio quality' },
+      showWaveform: { type: 'bool', default: true, label: 'Show live waveform bars' },
+      onSave: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  docscanner: {
+    group: 'mobile', label: 'Document scanner', feature: 'docscan',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Scan Document', label: 'Card title' },
+      subtitle: { type: 'text', max: 100, i18n: true, default: 'Auto-crop edges, sharpen text & export PDF', label: 'Description' },
+      button: { type: 'text', max: 30, i18n: true, default: 'Start Scan', label: 'Button text' },
+      pageLimit: { type: 'number', min: 1, max: 20, default: 5, label: 'Max pages per scan' },
+      mode: { type: 'select', options: [['full', 'Scanner with filters'], ['base', 'Basic cropper']], default: 'full', label: 'Scanner mode' },
+      onScan: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  biometric: {
+    group: 'mobile', label: 'Biometric auth', feature: 'biometric',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Biometric Lock', label: 'Title' },
+      subtitle: { type: 'text', max: 120, i18n: true, default: 'Use Fingerprint or Face Unlock to verify identity', label: 'Subtitle' },
+      reason: { type: 'text', max: 120, i18n: true, default: 'Authenticate to continue', label: 'OS prompt message' },
+      buttonText: { type: 'text', max: 32, i18n: true, default: 'Unlock with Biometrics', label: 'Button text' },
+      biometricOnly: { type: 'bool', default: false, label: 'Biometrics only (disallow PIN fallback)' },
+      onSuccess: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  nativeshare: {
+    group: 'mobile', label: 'Native share', feature: 'share',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Share with Friends', label: 'Title' },
+      shareText: { type: 'textarea', max: 400, i18n: true, default: 'Check out this app built with Oryqen Studio!', label: 'Text to share' },
+      shareUrl: { type: 'url', default: 'https://oryqen.live', label: 'Optional link URL' },
+      subject: { type: 'text', max: 80, i18n: true, default: 'Shared from app', label: 'Email / share subject' },
+      buttonText: { type: 'text', max: 30, i18n: true, default: 'Share Now', label: 'Button text' },
+      variant: { type: 'select', options: [['card', 'Share card'], ['button', 'Compact share button']], default: 'card', label: 'Display style' },
+      color: COLOR(),
+    },
+  },
+  uploadprogress: {
+    group: 'mobile', label: 'File upload progress', feature: 'files',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Upload Attachment', label: 'Heading' },
+      kinds: { type: 'select', options: [['any', 'Any file'], ['image', 'Images only'], ['pdf', 'PDFs only'], ['doc', 'Documents']], default: 'any', label: 'Allowed file types' },
+      uploadUrl: { type: 'url', default: '', label: 'Upload endpoint URL (empty = local track)' },
+      buttonText: { type: 'text', max: 28, i18n: true, default: 'Choose & Upload', label: 'Button text' },
+      showSpeed: { type: 'bool', default: true, label: 'Show size & percentage' },
+      onComplete: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  bluetooth: {
+    group: 'mobile', label: 'Bluetooth', feature: 'bluetooth',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Bluetooth Devices', label: 'Title' },
+      scanButton: { type: 'text', max: 28, i18n: true, default: 'Scan BLE Devices', label: 'Scan button' },
+      scanSeconds: { type: 'number', min: 3, max: 30, unit: 's', default: 8, label: 'Scan timeout' },
+      serviceUuid: { type: 'text', max: 40, default: '', label: 'Optional Service UUID filter' },
+      showRssi: { type: 'bool', default: true, label: 'Show signal strength (dBm)' },
+      color: COLOR(),
+    },
+  },
+  nfc: {
+    group: 'mobile', label: 'NFC', feature: 'nfc',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'NFC Tag Reader / Writer', label: 'Title' },
+      mode: { type: 'select', options: [['read', 'Read NDEF Tag'], ['write', 'Write NDEF Tag']], default: 'read', label: 'NFC mode' },
+      writePayload: { type: 'text', max: 200, default: 'https://oryqen.live/tag/101', label: 'Text/URL to write', show: (p) => p.mode === 'write' },
+      buttonText: { type: 'text', max: 30, i18n: true, default: 'Tap Phone to NFC Tag', label: 'Start button text' },
+      onDetect: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  deviceinfo: {
+    group: 'mobile', label: 'Device information', feature: 'deviceinfo',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Device & App Diagnostics', label: 'Title' },
+      showModel: { type: 'bool', default: true, label: 'Show model & brand' },
+      showOs: { type: 'bool', default: true, label: 'Show Android version & SDK' },
+      showAppVersion: { type: 'bool', default: true, label: 'Show app version & build' },
+      showScreen: { type: 'bool', default: true, label: 'Show screen size & pixel ratio' },
+      color: COLOR(),
+    },
+  },
+  pushinbox: {
+    group: 'mobile', label: 'Push notification inbox', feature: 'notifications',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Notification Inbox', label: 'Heading' },
+      allowTestPush: { type: 'bool', default: true, label: 'Show Send Test Notification button' },
+      testTitle: { type: 'text', max: 50, i18n: true, default: 'New Update Ready', label: 'Test notification title', show: (p) => p.allowTestPush },
+      testBody: { type: 'text', max: 120, i18n: true, default: 'Live Android notification triggered from inbox.', label: 'Test notification body', show: (p) => p.allowTestPush },
+      items: {
+        type: 'objlist', maxItems: 20, label: 'Starter history', itemLabel: 'Message',
+        fields: {
+          title: { type: 'text', max: 60, i18n: true, default: 'Alert', label: 'Title' },
+          body: { type: 'text', max: 140, i18n: true, default: 'Notification details', label: 'Body' },
+          time: { type: 'text', max: 20, default: 'Just now', label: 'Time' },
+          unread: { type: 'bool', default: true, label: 'Unread' },
+        },
+        default: [
+          { title: 'Welcome to the App', body: 'Push notifications are active for your account.', time: '2m ago', unread: true },
+          { title: 'Security Check Passed', body: 'Android hardware keys verified.', time: '1h ago', unread: false },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  permrequest: {
+    group: 'mobile', label: 'Permission request', feature: 'permissions',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'App Permissions', label: 'Heading' },
+      subtitle: { type: 'text', max: 120, i18n: true, default: 'Grant native device access for core features', label: 'Subtitle' },
+      permissions: {
+        type: 'objlist', maxItems: 8, label: 'Permissions list', itemLabel: 'Permission',
+        fields: {
+          kind: { type: 'select', options: [['camera', 'Camera'], ['location', 'Location (GPS)'], ['microphone', 'Microphone'], ['contacts', 'Contacts'], ['notifications', 'Notifications'], ['bluetooth', 'Bluetooth']], default: 'camera', label: 'Permission type' },
+          label: { type: 'text', max: 40, i18n: true, default: 'Camera Access', label: 'Display name' },
+          reason: { type: 'text', max: 80, i18n: true, default: 'Required for scanning & photos', label: 'Reason' },
+        },
+        default: [
+          { kind: 'camera', label: 'Camera Access', reason: 'Capture photos, video & QR/barcodes' },
+          { kind: 'location', label: 'Location (GPS)', reason: 'Turn-by-turn navigation & store pickup' },
+          { kind: 'notifications', label: 'Notifications', reason: 'Order & alert updates' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  contactpicker: {
+    group: 'mobile', label: 'Contact picker', feature: 'contacts',
+    fields: {
+      label: { type: 'text', max: 50, i18n: true, default: 'Select Contact', label: 'Heading' },
+      buttonText: { type: 'text', max: 30, i18n: true, default: 'Pick from Contacts', label: 'Button text' },
+      showEmail: { type: 'bool', default: true, label: 'Show email address' },
+      field: { type: 'column', default: '', label: 'Save phone/name to DB field', hint: 'Optional column name for Save action' },
+      onPick: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  qrgenerator: {
+    group: 'mobile', label: 'QR generator', feature: 'qrgen',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Scan QR Code', label: 'Card title' },
+      data: { type: 'text', max: 500, default: 'https://oryqen.live', label: 'QR payload / URL / UPI link' },
+      caption: { type: 'text', max: 80, i18n: true, default: 'Scan with any camera or UPI app', label: 'Caption below code' },
+      size: { type: 'number', min: 110, max: 260, unit: 'px', default: 168, label: 'QR size' },
+      fgColor: { type: 'color', default: '#0F172A', label: 'Module colour' },
+      bgColor: { type: 'color', default: '#FFFFFF', label: 'Background colour' },
+      allowShare: { type: 'bool', default: true, label: 'Show Share Payload button' },
+      color: COLOR(),
+    },
+  },
+  barcodescanner: {
+    group: 'mobile', label: 'Barcode scanner', feature: 'scanner',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Product Barcode Scanner', label: 'Heading' },
+      buttonText: { type: 'text', max: 30, i18n: true, default: 'Scan Barcode', label: 'Button text' },
+      format: { type: 'select', options: [['all', 'All formats (EAN, UPC, Code128, QR)'], ['retail', 'Retail UPC / EAN-13'], ['code128', 'Logistics Code-128 / 39']], default: 'all', label: 'Barcode formats' },
+      field: { type: 'column', default: '', label: 'Save scanned code to field', hint: 'Optional column name' },
+      onScan: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
+  mapsnav: {
+    group: 'mobile', label: 'Maps navigation', feature: 'map',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Route & Live Directions', label: 'Heading' },
+      destinationName: { type: 'text', max: 60, i18n: true, default: 'Oryqen Flagship Store', label: 'Destination name' },
+      lat: { type: 'number', min: -90, max: 90, step: 0.0001, default: 19.0760, label: 'Destination latitude' },
+      lng: { type: 'number', min: -180, max: 180, step: 0.0001, default: 72.8777, label: 'Destination longitude' },
+      travelMode: { type: 'select', options: [['driving', 'Driving'], ['walking', 'Walking'], ['transit', 'Transit'], ['two_wheeler', 'Two-Wheeler']], default: 'driving', label: 'Navigation mode' },
+      height: { type: 'number', min: 140, max: 360, unit: 'px', default: 190, label: 'Map height' },
+      buttonText: { type: 'text', max: 30, i18n: true, default: 'Start Live Navigation', label: 'Launch button' },
+      color: COLOR(),
+    },
+  },
+  deeplink: {
+    group: 'mobile', label: 'Deep link handler', feature: 'deeplink',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Deep Link Router', label: 'Card title' },
+      scheme: { type: 'text', max: 20, default: 'oryqen', label: 'URI Scheme (e.g. oryqen://)' },
+      host: { type: 'text', max: 40, default: 'open', label: 'URI Host (optional)' },
+      routes: {
+        type: 'objlist', maxItems: 12, label: 'Path -> Screen routes', itemLabel: 'Route',
+        fields: {
+          path: { type: 'text', max: 40, default: '/promo', label: 'Path (e.g. /promo)' },
+          screen: { type: 'screen', default: null, nullable: true, label: 'Target screen' },
+          label: { type: 'text', max: 40, i18n: true, default: 'Promo Landing', label: 'Description' },
+        },
+        default: [
+          { path: '/product', screen: null, label: 'Product Details Route' },
+          { path: '/orders', screen: null, label: 'Orders Tracker Route' },
+          { path: '/profile', screen: null, label: 'User Profile Route' },
+        ],
+      },
+      color: COLOR(),
+    },
+  },
+  cloudvault: {
+    group: 'storage', label: 'Cloud file vault', feature: 'files',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'My Cloud Files', label: 'Heading' },
+      folder: { type: 'text', max: 60, default: '/', label: 'Bucket folder' },
+      scope: { type: 'select', options: [['mine', 'User-specific files'], ['all', 'Public & shared bucket']], default: 'mine', label: 'Storage scope' },
+      showQuota: { type: 'bool', default: true, label: 'Show user storage quota bar' },
+      usedPercent: { type: 'number', min: 0, max: 100, unit: '%', default: 38, label: 'Preview usage %' },
+      allowSignedUrl: { type: 'bool', default: true, label: 'Enable Signed URL action' },
+      color: COLOR(),
+    },
+  },
+  clouduploader: {
+    group: 'storage', label: 'Cloud file uploader', feature: 'files',
+    fields: {
+      title: { type: 'text', max: 50, i18n: true, default: 'Upload to Cloud Storage', label: 'Heading' },
+      buttonText: { type: 'text', max: 28, i18n: true, default: 'Select & Upload File', label: 'Button label' },
+      visibility: { type: 'select', options: [['private', 'Private (Signed URL / Owner)'], ['public', 'Public (Direct CDN URL)']], default: 'private', label: 'Default file access' },
+      folder: { type: 'text', max: 60, default: '/uploads', label: 'Target folder' },
+      maxMb: { type: 'number', min: 1, max: 500, unit: 'MB', default: 15, label: 'Max file size limit' },
+      versioning: { type: 'bool', default: true, label: 'Keep file versions' },
+      autoThumb: { type: 'bool', default: true, label: 'Generate auto thumbnail' },
+      onUploaded: ACTION_FIELD,
+      color: COLOR(),
+    },
+  },
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['ecommerce', 'E-Commerce'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
-  ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'],
 ];
 
 /** Default props of a new component. */
@@ -1778,6 +2610,10 @@ export function usedFeatures(schema) {
     const def = COMPONENTS[c.type];
     if (def?.feature) set.add(def.feature);
     if (c.type === 'location' && c.props?.showMap !== false) set.add('map');
+    if (c.type === 'cameracapture') set.add('camera');
+    if (c.type === 'videorecorder') set.add('videorecord');
+    if (c.type === 'mapsnav') set.add('location');
+    if (c.type === 'qrgenerator' && c.props?.allowShare !== false) set.add('share');
     const a = c.props?.action;
     if (a?.type === 'share') set.add('share');
     if (c.type === 'contact' && c.props?.share !== false) set.add('share');

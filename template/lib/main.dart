@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -5,8 +6,10 @@ import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart' show rootBundle;
 
 import 'actions.dart';
+import 'app_state.dart';
 import 'app_systems.dart';
 import 'data.dart';
+import 'features/deeplink.dart';
 import 'features/notifications.dart';
 import 'i18n.dart';
 import 'navbar.dart';
@@ -136,11 +139,14 @@ class _AppShellState extends State<AppShell> {
   late bool showOnboarding;
   bool unlocked = false;
   late bool darkMode;
+  StreamSubscription<Uri>? _deepLinkSub;
 
   @override
   void initState() {
     super.initState();
     AppData.instance.addListener(_onData);
+    AppState.instance.addListener(_onData);
+    AppState.instance.configure(widget.app['appvars']);
     AppData.instance.configure(widget.app['api']); // Live Preview: the app arrives over the network
     showSplash = sysMap(widget.app, 'splash')['enabled'] == true;
     showOnboarding = sysMap(widget.app, 'onboarding')['enabled'] == true;
@@ -169,11 +175,45 @@ class _AppShellState extends State<AppShell> {
     }
     final up = widget.app['uploads'];
     uploads = up is Map ? up.cast<String, dynamic>() : <String, dynamic>{};
+    if (deepLinkAvailable) _deepLinkSub = listenDeepLinks(_onDeepLink);
+  }
+
+  void _onDeepLink(Uri uri) {
+    if (!mounted) return;
+    String? findTarget(List items) {
+      for (final item in items) {
+        if (item is! Map) continue;
+        if (item['type'] == 'deeplink') {
+          final props = item['props'] as Map?;
+          final routes = props?['routes'] as List?;
+          if (routes != null) {
+            for (final r in routes) {
+              if (r is Map && r['path'] == uri.path && r['screen'] is String) return r['screen'] as String;
+            }
+          }
+        }
+        if (item['children'] is List) {
+          final nested = findTarget(item['children'] as List);
+          if (nested != null) return nested;
+        }
+      }
+      return null;
+    }
+
+    for (final s in screenList) {
+      final target = findTarget((s['components'] as List?) ?? const []);
+      if (target != null && screens.containsKey(target)) {
+        switchTab(target);
+        return;
+      }
+    }
   }
 
   @override
   void dispose() {
+    _deepLinkSub?.cancel();
     AppData.instance.removeListener(_onData);
+    AppState.instance.removeListener(_onData);
     super.dispose();
   }
 
@@ -246,6 +286,7 @@ class _AppShellState extends State<AppShell> {
   Future<void> runAction(Map<String, dynamic> a) async {
     final type = a['type'];
     final id = a['screen'];
+    if (AppState.instance.applyAction(a)) return; // shared state: cart count, flags, events
     if (dataActions.contains(type)) return _dataAction(a);
     switch (type) {
       case 'tab':
@@ -264,7 +305,7 @@ class _AppShellState extends State<AppShell> {
           onNavigate: (s) { Navigator.of(context).maybePop(); push(s); },
           // Actions inside the popup: leaving for another screen closes it first; links keep it open.
           onAction: (a) async {
-            if (externalActions.contains(a['type']) || dataActions.contains(a['type'])) return runAction(a);
+            if (externalActions.contains(a['type']) || dataActions.contains(a['type']) || stateActions.contains(a['type'])) return runAction(a);
             Navigator.of(context).maybePop();
             if (a['type'] != 'back') await runAction(a); // "Go back" inside a popup just closes it
           },
@@ -352,6 +393,7 @@ class _AppShellState extends State<AppShell> {
     }
     final screen = screens[current];
     AppData.instance.setScreen(current);
+    AppState.instance.screenId = current;
     if (screen == null) return const Scaffold(body: Center(child: Text('No screens')));
 
     final width = MediaQuery.sizeOf(context).width;
@@ -471,6 +513,7 @@ class _AppShellState extends State<AppShell> {
             Column(
             children: [
               AnnouncementStrip(cfg: sysMap(widget.app, 'announcement'), onNavigate: push),
+              TrustStrip(cfg: sysMap(widget.app, 'trustbar')),
               EcomHeaderBar(
                 cfg: sysMap(widget.app, 'ecomheader'),
                 onOpenSearch: () => showGlobalSearchModal(context, sysMap(widget.app, 'globalsearch'), screenList, push),
@@ -501,6 +544,8 @@ class _AppShellState extends State<AppShell> {
               if (navWidget != null && nav!.position == 'top') navWidget,
               Expanded(
                 child: Stack(
+                  // Full width always: without this an empty layer below would size the stack, and the screen, to 0.
+                  fit: StackFit.expand,
                   children: [
                     Positioned.fill(
                       child: behavior == 'sticky'
@@ -551,6 +596,7 @@ class _AppShellState extends State<AppShell> {
               ),
               MiniMusicDock(cfg: sysMap(widget.app, 'minibar'), onNavigate: push),
               BottomCartStrip(cfg: sysMap(widget.app, 'cartbar'), screenId: current, onNavigate: push),
+              QuickContactStrip(cfg: sysMap(widget.app, 'quickcontact')),
               GlobalFooterBar(cfg: sysMap(widget.app, 'footer'), device: device, onNavigate: push),
               if (navWidget != null && nav!.position == 'bottom') navWidget,
             ],
