@@ -403,6 +403,17 @@ class _BoxWidgetState extends State<BoxWidget> with TickerProviderStateMixin {
 
     // 1. Children laid out (flex / grid / stack), plus "free inside parent" children on top.
     Widget content = LayoutBuilder(builder: (context, cons) => _layout(context, p, kids, cons));
+    // A component placed on a canvas has a fixed size, and the phone can draw it a little taller than the
+    // editor did (fonts, buttons, pictures). It is then shrunk to fit instead of being cut off.
+    if (_s(p['containerType']).startsWith('cv-widget') && kids.length == 1 && _s(_m(_m(_m(kids.first['props'])['size'])['height'])['mode']) != 'fill') {
+      content = LayoutBuilder(
+        builder: (context, cons) => FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.topCenter,
+          child: SizedBox(width: cons.maxWidth, child: _layout(context, p, kids, BoxConstraints(maxWidth: cons.maxWidth))),
+        ),
+      );
+    }
     if (_b(vis['collapsible'])) content = _collapsible(p, content, isCollapsed);
 
     // 2. Padding (the border is drawn inside the padding, like CSS border-box).
