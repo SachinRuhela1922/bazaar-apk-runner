@@ -1,5 +1,7 @@
-// Line icons on a 24 x 24 grid: the editor draws them and the source exports embed them.
+// Line icons on a 24 x 24 grid: the editor, PhonePreview, and exported source read these keys,
+// and Flutter (template/lib/navbar.dart -> navIcons) maps every key 1-to-1 to Material Icons.
 export const ICONS = {
+  // Core 32
   home: { label: 'Home', svg: '<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>' },
   search: { label: 'Search', svg: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>' },
   heart: { label: 'Heart', svg: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>' },
@@ -32,4 +34,124 @@ export const ICONS = {
   grid: { label: 'Grid', svg: '<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>' },
   book: { label: 'Book', svg: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7"/>' },
   briefcase: { label: 'Briefcase', svg: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5h6v2M3 12h18"/>' },
+
+  // Food & Dining (10)
+  utensils: { label: 'Utensils', svg: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>' },
+  pizza: { label: 'Pizza', svg: '<path d="M12 2L3 20l18-5z"/><circle cx="11" cy="12" r="1.2"/><circle cx="15" cy="14" r="1.2"/><circle cx="9" cy="16" r="1.2"/>' },
+  coffee: { label: 'Coffee', svg: '<path d="M17 8h1a4 4 0 0 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM6 2v3M10 2v3M14 2v3"/>' },
+  burger: { label: 'Burger', svg: '<path d="M4 11h16a8 8 0 0 0-16 0zM3 14h18M4 17h16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>' },
+  cake: { label: 'Cake', svg: '<path d="M4 13h16v7H4zM4 13a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4M12 5v4M8 6v3M16 6v3"/>' },
+  apple: { label: 'Fresh', svg: '<path d="M12 6c-3 0-6 2.5-6 7 0 4.2 2.5 8 5.5 8 .9 0 1.5-.3 2.5-.3s1.6.3 2.5.3C19.5 21 22 17.2 22 13c0-4.5-3-7-6-7-1.2 0-2 .4-4 .4S13.2 6 12 6z"/><path d="M12 6c0-2 1.5-3.5 3.5-3.5"/>' },
+  leaf: { label: 'Organic', svg: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.8-5.4 5-6"/>' },
+  'cup-soda': { label: 'Drink', svg: '<path d="M6 8h12l-1.5 13h-9zM4 8h16M12 8l2-5h3"/>' },
+  'ice-cream': { label: 'Dessert', svg: '<path d="M7 11h10l-5 10z"/><path d="M7 11a5 5 0 0 1 10 0"/>' },
+  wine: { label: 'Wine', svg: '<path d="M8 22h8M12 15v7M7 3h10v6a5 5 0 0 1-10 0z"/>' },
+
+  // Health & Clinic (8)
+  stethoscope: { label: 'Stethoscope', svg: '<path d="M4 3v5a4 4 0 0 0 8 0V3M8 12v4a5 5 0 0 0 10 0v-3"/><circle cx="18" cy="11" r="2"/>' },
+  pill: { label: 'Medicine', svg: '<path d="M10.5 20.5L20.5 10.5a4.95 4.95 0 0 0-7-7l-10 10a4.95 4.95 0 0 0 7 7z"/><path d="M8.5 8.5l7 7"/>' },
+  'heart-pulse': { label: 'Pulse', svg: '<path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3 .5-4.5 2-1.5-1.5-2.7-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7z"/><path d="M6 12h3l2-3 2 6 2-3h3"/>' },
+  syringe: { label: 'Vaccine', svg: '<path d="M18 2l4 4M17 7l3-3M19 9L8.7 19.3a2.4 2.4 0 0 1-3.4 0L4.7 18.7a2.4 2.4 0 0 1 0-3.4L15 5zM9 11l4 4M5 19l-3 3"/>' },
+  thermometer: { label: 'Temp', svg: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><circle cx="12" cy="18" r="1.2"/>' },
+  bandage: { label: 'Care', svg: '<rect x="3" y="8" width="18" height="8" rx="4"/><path d="M10 11h.01M14 11h.01M10 13h.01M14 13h.01"/>' },
+  activity: { label: 'Activity', svg: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>' },
+  'cross-medical': { label: 'Hospital', svg: '<path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>' },
+
+  // Fitness & Sports (8)
+  dumbbell: { label: 'Gym', svg: '<path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/>' },
+  run: { label: 'Run', svg: '<circle cx="15" cy="4.5" r="1.8"/><path d="M8 10l4-2 3 3-2 4 3 5M5 20l4-4 3-3"/>' },
+  flame: { label: 'Calories', svg: '<path d="M12 2c1 4-2 6-2 9a4 4 0 0 0 8 0c0-4-3-6-6-9z"/><path d="M8 13a4 4 0 0 0 8 0c0 4-2 8-4 8s-4-4-4-8z"/>' },
+  timer: { label: 'Timer', svg: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/>' },
+  bicycle: { label: 'Cycle', svg: '<circle cx="6.5" cy="16.5" r="3.5"/><circle cx="17.5" cy="16.5" r="3.5"/><path d="M6.5 16.5L10 9h4l3.5 7.5M10 9l-2 7.5M14 9l1.5-3H18"/>' },
+  shoe: { label: 'Steps', svg: '<path d="M4 16v-5l4-3 3 3 9 2v3a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/>' },
+  zap: { label: 'Energy', svg: '<path d="M13 2L4 14h7l-1 8 10-12h-7z"/>' },
+  award: { label: 'Award', svg: '<circle cx="12" cy="9" r="6"/><path d="M9 14.5L7.5 22l4.5-2.5L16.5 22 15 14.5"/>' },
+
+  // Travel & Auto (9)
+  plane: { label: 'Flight', svg: '<path d="M17.8 19.2L16 11l3.5-3.5a2 2 0 1 0-2.8-2.8L13 8.2 4.8 6.4l-1.3 1.3 6.2 3.8-3.8 3.8-2.4-.6-1 1 3.3 2.1 2.1 3.3 1-1-.6-2.4 3.8-3.8 3.8 6.2z"/>' },
+  hotel: { label: 'Hotel', svg: '<path d="M3 21V7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v14M3 16h18M7 10h2M11 10h2M15 10h2"/>' },
+  map: { label: 'Map', svg: '<path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15M15 6v15"/>' },
+  passport: { label: 'Passport', svg: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="11" r="3"/><path d="M9 17h6"/>' },
+  suitcase: { label: 'Trip', svg: '<rect x="4" y="7" width="16" height="14" rx="2"/><path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3M9 12v4M15 12v4"/>' },
+  compass: { label: 'Explore', svg: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>' },
+  ticket: { label: 'Ticket', svg: '<path d="M3 9a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v1.5a1.5 1.5 0 0 0 0 3V15a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-1.5a1.5 1.5 0 0 0 0-3zM9 7v10"/>' },
+  train: { label: 'Train', svg: '<rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14M8 15h.01M16 15h.01M8 18l-2 3M16 18l2 3"/>' },
+  car: { label: 'Car', svg: '<path d="M5 11l2-5h10l2 5M3 11h18v6H3z"/><circle cx="7" cy="17" r="1.8"/><circle cx="17" cy="17" r="1.8"/>' },
+
+  // Shop & Commerce (8)
+  'shopping-bag': { label: 'Bag', svg: '<path d="M6 7h12l1 13H5z"/><path d="M9 7a3 3 0 0 1 6 0"/>' },
+  percent: { label: 'Offer', svg: '<path d="M19 5L5 19"/><circle cx="7" cy="7" r="2"/><circle cx="17" cy="17" r="2"/>' },
+  gift: { label: 'Gift', svg: '<rect x="3" y="8" width="18" height="4" rx="1"/><rect x="5" y="12" width="14" height="9"/><path d="M12 8v13M12 8a3 3 0 1 1-3-3c2 0 3 3 3 3zm0 0a3 3 0 1 0 3-3c-2 0-3 3-3 3z"/>' },
+  'credit-card': { label: 'Card', svg: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>' },
+  barcode: { label: 'Scan', svg: '<path d="M3 5v14M7 5v14M11 5v14M14 5v14M18 5v14M21 5v14"/>' },
+  store: { label: 'Store', svg: '<path d="M3 9l2-5h14l2 5M4 9v11h16V9M9 20v-6h6v6"/>' },
+  sparkles: { label: 'New', svg: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8zM19 16l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>' },
+  'badge-check': { label: 'Verified', svg: '<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>' },
+
+  // Education (8)
+  graduation: { label: 'Course', svg: '<path d="M22 10L12 5 2 10l10 5z"/><path d="M6 12v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5M22 10v6"/>' },
+  pencil: { label: 'Edit', svg: '<path d="M17 3l4 4L8 20H4v-4z"/>' },
+  clock: { label: 'Clock', svg: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>' },
+  trophy: { label: 'Trophy', svg: '<path d="M6 4h12v5a6 6 0 0 1-12 0zM6 6H3v3a3 3 0 0 0 3 3M18 6h3v3a3 3 0 0 1-3 3M12 15v5M8 20h8"/>' },
+  bookmark: { label: 'Bookmark', svg: '<path d="M6 3h12v18l-6-4-6 4z"/>' },
+  lightbulb: { label: 'Idea', svg: '<path d="M9 18h6M10 21h4M12 2a6 6 0 0 0-3 11.2V15h6v-1.8A6 6 0 0 0 12 2z"/>' },
+  microscope: { label: 'Science', svg: '<path d="M6 18h12M10 18v-3h4v3M9 4l4 8-3 2-4-8zM14 10a5 5 0 0 1 2 8"/>' },
+  calculator: { label: 'Calc', svg: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/>' },
+
+  // Real Estate (8)
+  building: { label: 'Building', svg: '<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 21v-4h6v4"/>' },
+  key: { label: 'Key', svg: '<circle cx="8" cy="14" r="4"/><path d="M11 11l9-9M17 5l2 2"/>' },
+  bed: { label: 'Beds', svg: '<path d="M3 18V7M3 14h18v4M3 11h8a3 3 0 0 1 3 3h7"/>' },
+  bath: { label: 'Baths', svg: '<path d="M4 12h16v4a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4zM6 12V6a2 2 0 0 1 4 0"/>' },
+  ruler: { label: 'Area', svg: '<path d="M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l2 2M13 6l2 2"/>' },
+  sofa: { label: 'Living', svg: '<path d="M4 11V7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4M2 11h20v5a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM6 18v2M18 18v2"/>' },
+  trees: { label: 'Park', svg: '<path d="M12 3l-5 8h3l-3 5h10l-3-5h3zM12 16v5"/>' },
+  'shield-check': { label: 'Verified', svg: '<path d="M12 2l8 4v6c0 5-3.4 9-8 10-4.6-1-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>' },
+
+  // Finance (8)
+  bank: { label: 'Bank', svg: '<path d="M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 20h18"/>' },
+  'trending-up': { label: 'Growth', svg: '<path d="M22 7l-8.5 8.5-5-5L2 17M16 7h6v6"/>' },
+  'piggy-bank': { label: 'Savings', svg: '<path d="M19 10c0-3-3-5-7-5s-7 2-7 5v4a3 3 0 0 0 3 3h1v2h2v-2h4v2h2v-2c1.5-.8 2-2 2-3v-1h2v-3z"/><circle cx="15" cy="10" r="1"/>' },
+  receipt: { label: 'Receipt', svg: '<path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6M9 12h6M9 16h4"/>' },
+  coins: { label: 'Coins', svg: '<ellipse cx="10" cy="8" rx="6" ry="3"/><path d="M4 8v8c0 1.7 2.7 3 6 3s6-1.3 6-3V8M16 11c2.2.5 4 1.5 4 2.7v4c0 1.2-1.8 2.2-4 2.7"/>' },
+  'pie-chart': { label: 'Split', svg: '<path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/>' },
+  dollar: { label: 'Money', svg: '<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H7"/>' },
+  'qr-code': { label: 'QR Code', svg: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM17 17h4v4h-4zM14 21h3"/>' },
+
+  // Social & Media (12)
+  share: { label: 'Share', svg: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/>' },
+  'thumbs-up': { label: 'Like', svg: '<path d="M7 10v11H3V10zM7 10l4-7a2 2 0 0 1 2 2v4h5a2 2 0 0 1 2 2.4l-1.5 7.5A2 2 0 0 1 16.6 21H7"/>' },
+  video: { label: 'Video', svg: '<rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/>' },
+  music: { label: 'Music', svg: '<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>' },
+  mic: { label: 'Podcast', svg: '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8"/>' },
+  headphones: { label: 'Audio', svg: '<path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="14" width="4" height="6" rx="1"/><rect x="17" y="14" width="4" height="6" rx="1"/>' },
+  radio: { label: 'Live', svg: '<circle cx="12" cy="12" r="2"/><path d="M16.2 7.8a6 6 0 0 1 0 8.4M7.8 16.2a6 6 0 0 1 0-8.4M19.1 4.9a10 10 0 0 1 0 14.2M4.9 19.1a10 10 0 0 1 0-14.2"/>' },
+  film: { label: 'Movie', svg: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 3v18M17 3v18M3 8h4M3 16h4M17 8h4M17 16h4"/>' },
+  tv: { label: 'Show', svg: '<rect x="2" y="6" width="20" height="14" rx="2"/><path d="M17 2l-5 4-5-4"/>' },
+  'message-plus': { label: 'New Chat', svg: '<path d="M4 5h16v11H8l-4 4zM12 8v5M9.5 10.5h5"/>' },
+  'at-sign': { label: 'Mention', svg: '<circle cx="12" cy="12" r="4"/><path d="M16 12v1a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9"/>' },
+  smile: { label: 'Mood', svg: '<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>' },
+
+  // General & Extended Domains (19)
+  check: { label: 'Check', svg: '<path d="M4 12l5 5L20 6"/>' },
+  close: { label: 'Close', svg: '<path d="M6 6l12 12M18 6L6 18"/>' },
+  plus: { label: 'Add', svg: '<path d="M12 5v14M5 12h14"/>' },
+  filter: { label: 'Filter', svg: '<path d="M3 5h18l-7 8v6l-4-2v-4z"/>' },
+  download: { label: 'Download', svg: '<path d="M12 3v12M7 11l5 5 5-5M4 20h16"/>' },
+  upload: { label: 'Upload', svg: '<path d="M12 15V3M7 8l5-5 5 5M4 20h16"/>' },
+  eye: { label: 'Preview', svg: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/>' },
+  phone: { label: 'Call', svg: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 18.8 19.5 19.5 0 0 1 5.2 12.8 19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4 2h3a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6.1 6.1l1.3-1.2a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.8.7A2 2 0 0 1 22 16.9z"/>' },
+  sun: { label: 'Day / Light', svg: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>' },
+  moon: { label: 'Night', svg: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>' },
+  wifi: { label: 'Wi-Fi', svg: '<path d="M5 12.6a11 11 0 0 1 14 0M8.5 16.1a6 6 0 0 1 7 0M12 20h.01M2 9a15 15 0 0 1 20 0"/>' },
+  battery: { label: 'Power', svg: '<rect x="2" y="7" width="18" height="10" rx="2"/><path d="M22 11v2M6 10v4M10 10v4"/>' },
+  bluetooth: { label: 'Connect', svg: '<path d="M7 7l10 10-5 5V2l5 5L7 17"/>' },
+  paw: { label: 'Pets', svg: '<circle cx="6" cy="9" r="1.5"/><circle cx="10" cy="6" r="1.5"/><circle cx="14" cy="6" r="1.5"/><circle cx="18" cy="9" r="1.5"/><path d="M12 12c-3 0-5 2.5-5 5a3 3 0 0 0 5 2 3 3 0 0 0 5-2c0-2.5-2-5-5-5z"/>' },
+  sprout: { label: 'Crop', svg: '<path d="M12 21V9M12 11c0-4 3-7 7-7-1 4-3 7-7 7zM12 15c0-3.5-2.5-6-6-6 .5 3.5 2.5 6 6 6z"/>' },
+  tractor: { label: 'Farm', svg: '<circle cx="7" cy="17" r="3"/><circle cx="17" cy="18" r="2"/><path d="M5 14V7h6l2 4h5v5M10 17h5"/>' },
+  scale: { label: 'Legal', svg: '<path d="M12 3v18M5 21h14M4 7h16M4 7l-2 5h4zM20 7l-2 5h4z"/>' },
+  'sparkles-star': { label: 'Featured', svg: '<path d="M12 2l2.5 6.5L21 11l-6.5 2.5L12 20l-2.5-6.5L3 11l6.5-2.5z"/>' },
+  send: { label: 'Send', svg: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/>' },
 };
+
+export const ICON_NAMES = Object.keys(ICONS);

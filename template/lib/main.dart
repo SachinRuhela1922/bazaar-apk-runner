@@ -37,19 +37,57 @@ class BuiltApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = (app['theme'] as Map?) ?? {};
+    final ds = (app['designSystem'] as Map?) ?? {};
+    final dsLight = (((ds['tokens'] as Map?)?['colors'] as Map?)?['light'] as Map?) ?? {};
     final primary = hexColor(theme['primary'], Colors.blue);
+    final accent = hexColor(theme['accent'] ?? dsLight['accent'], primary);
+    final surface = hexColor(theme['surface'] ?? dsLight['surface'], const Color(0xFFF6F7F9));
+    final cardCol = hexColor(theme['card'] ?? dsLight['card'], Colors.white);
+    final textCol = hexColor(theme['text'] ?? dsLight['text'], const Color(0xFF0F172A));
+    final mutedCol = hexColor(theme['muted'] ?? dsLight['textMuted'], const Color(0xFF64748B));
+    final radiusVal = (theme['radius'] is num)
+        ? (theme['radius'] as num).toDouble()
+        : (theme['radiusScale'] == 'sharp' ? 8.0 : (theme['radiusScale'] == 'pill' ? 24.0 : 16.0));
+    final cardStyle = theme['cardStyle']?.toString() ?? 'elevated';
+    final btnStyle = theme['buttonStyle']?.toString() ?? 'filled';
+    final btnRad = btnStyle == 'pill' ? 99.0 : (radiusVal * 0.72).clamp(6.0, 24.0);
+    final fontKey = theme['bodyFont']?.toString() ?? 'sans';
+    final fontFam = switch (fontKey) {
+      'serif' => 'serif',
+      'mono' => 'monospace',
+      'condensed' => 'sans-serif-condensed',
+      _ => null,
+    };
     final design = sysMap(app, 'design');
-    final isDark = design['mode'] == 'dark';
+    final isDark = design['mode'] == 'dark' || ds['activeMode'] == 'dark';
+    final lightScheme = ColorScheme.fromSeed(seedColor: primary, primary: primary, secondary: accent, surface: surface, brightness: Brightness.light);
     return MaterialApp(
       title: (app['name'] as String?) ?? 'App',
       debugShowCheckedModeBanner: false,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: primary, primary: primary, brightness: Brightness.light),
+        colorScheme: lightScheme,
+        scaffoldBackgroundColor: surface,
+        fontFamily: fontFam,
+        textTheme: Typography.material2021().black.apply(fontFamily: fontFam, bodyColor: textCol, displayColor: textCol).copyWith(
+          bodySmall: TextStyle(color: mutedCol, fontFamily: fontFam),
+        ),
+        cardTheme: CardThemeData(
+          color: cardCol,
+          elevation: cardStyle == 'flat' || cardStyle == 'outlined' ? 0 : 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(radiusVal),
+            side: cardStyle == 'outlined' ? const BorderSide(color: Color(0xFFE2E8F0)) : BorderSide.none,
+          ),
+        ),
+        filledButtonTheme: FilledButtonThemeData(
+          style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(btnRad))),
+        ),
         useMaterial3: true,
       ),
       darkTheme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: primary, primary: primary, brightness: Brightness.dark),
+        colorScheme: ColorScheme.fromSeed(seedColor: primary, primary: primary, secondary: accent, brightness: Brightness.dark),
+        fontFamily: fontFam,
         useMaterial3: true,
       ),
       home: AppRoot(app: app, primary: primary, language: language),

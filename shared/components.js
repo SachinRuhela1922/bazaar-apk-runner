@@ -14,9 +14,9 @@
 // `show(props)` hides a field in the editor when it doesn't apply. Missing props fall back to `default`.
 
 import { COUNTRIES, CURRENCIES } from './countries.js';
+import { ICON_NAMES } from './icons.js';
 
-export const ICON_NAMES = ['home', 'search', 'heart', 'person', 'settings', 'cart', 'bell', 'chat', 'menu', 'star', 'calendar', 'location', 'info', 'list', 'camera', 'mail',
-  'dashboard', 'users', 'chart', 'wallet', 'file', 'folder', 'box', 'truck', 'help', 'logout', 'lock', 'globe', 'tag', 'grid', 'book', 'briefcase'];
+export { ICON_NAMES };
 
 /** Tap actions for buttons and boxes. `needs` says which extra setting the action uses. */
 export const ACTIONS = [

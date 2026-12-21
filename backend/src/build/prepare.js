@@ -59,6 +59,35 @@ export function setAppLabel(appDir, label) {
   fs.writeFileSync(manifest, out);
 }
 
+const DENSITIES = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+
+/**
+ * The app's logo becomes its launcher icon (every density, so no phone falls back to the Flutter logo), and the
+ * publisher name is written into the manifest and pubspec. The icon is a PNG already squared to 192 px by the editor.
+ */
+export function applyBranding(appDir, project, uploads) {
+  const b = project.schema?.branding || {};
+  const icon = b.iconUpload && uploads.find((u) => String(u.id) === String(b.iconUpload));
+  if (icon && icon.mime === 'image/png') {
+    const res = path.join(appDir, 'android/app/src/main/res');
+    for (const d of DENSITIES) {
+      const dir = path.join(res, `mipmap-${d}`);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.writeFileSync(path.join(dir, 'ic_launcher.png'), icon.data);
+    }
+  }
+  const publisher = String(b.publisher || '').replace(/[\u0000-\u001f<>"'&]/g, '').trim().slice(0, 60);
+  if (publisher) {
+    const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
+    const src = fs.readFileSync(manifest, 'utf8');
+    if (!src.includes('app.publisher')) {
+      fs.writeFileSync(manifest, src.replace('</application>', `    <meta-data android:name="app.publisher" android:value="${publisher}"/>\n    </application>`));
+    }
+    const pub = path.join(appDir, 'pubspec.yaml');
+    fs.writeFileSync(pub, fs.readFileSync(pub, 'utf8').replace(/^description:.*$/m, `description: "${project.name.replace(/["\\]/g, '')} by ${publisher}"`));
+  }
+}
+
 // Live Preview app: talks to the computer over plain http on the local network.
 export function allowNetwork(appDir) {
   const manifest = path.join(appDir, 'android/app/src/main/AndroidManifest.xml');
@@ -252,5 +281,6 @@ export function overlayProject(appDir, project, { uploads = [], api = null, log 
   }
   setApplicationId(appDir, project.packageName);
   setAppLabel(appDir, project.name);
+  if (!project.previewer) applyBranding(appDir, project, uploads);
   setVersion(appDir, project.versionName, project.versionCode);
 }
