@@ -58,6 +58,11 @@ const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', defau
 
 /* Shared fields of the charts. */
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
+// Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
+const LOADING = {
+  loading: { type: 'bool', default: false, label: 'Show loading placeholder', hint: 'Shows shimmering grey shapes instead of the content, for example while data is on its way.' },
+  loadingMs: { type: 'number', min: 0, max: 10000, unit: 'ms', default: 0, label: 'Show it automatically when the screen opens, for', hint: '0 = off. After this time the real content appears.' },
+};
 const HEIGHT = (d) => ({ type: 'number', min: 120, max: 600, unit: 'px', default: d, label: 'Height' });
 const PREFIX = { type: 'text', max: 6, default: '', label: 'Before numbers (₹, $)' };
 const SUFFIX = { type: 'text', max: 8, default: '', label: 'After numbers (%, kg)' };
@@ -1968,6 +1973,249 @@ export const COMPONENTS = {
     },
   },
 
+  /* ---- Pro UI: polished, ready-made blocks. Each one has a built-in loading placeholder ---- */
+  kpicard: {
+    group: 'pro', label: 'KPI / stat card',
+    fields: {
+      label: { type: 'text', max: 40, i18n: true, default: 'Total revenue', label: 'Label' },
+      value: { type: 'text', max: 24, default: '₹1,24,500', label: 'Big number' },
+      delta: { type: 'text', max: 14, default: '+12.5%', label: 'Change (empty = hide)' },
+      trend: { type: 'select', options: [['up', 'Good · up'], ['down', 'Bad · down'], ['flat', 'Neutral']], default: 'up', label: 'Change looks' },
+      note: { type: 'text', max: 40, i18n: true, default: 'vs last month', label: 'Small text next to the change' },
+      icon: { type: 'icon', default: 'chart', label: 'Icon (empty = none)' },
+      spark: { type: 'text', max: 120, default: '12,18,14,22,19,27,31', label: 'Mini chart numbers (separated by commas, empty = hide)' },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  balancecard: {
+    group: 'pro', label: 'Balance / wallet card',
+    fields: {
+      title: { type: 'text', max: 30, i18n: true, default: 'Total balance', label: 'Title' },
+      amount: { type: 'text', max: 24, default: '₹48,250.00', label: 'Amount' },
+      subtitle: { type: 'text', max: 40, default: '•••• 4821', label: 'Small text (account, card…)' },
+      badge: { type: 'text', max: 20, i18n: true, default: 'Savings', label: 'Tag (empty = hide)' },
+      hideToggle: { type: 'bool', default: true, label: 'Eye button to hide the amount' },
+      button: { type: 'text', max: 20, i18n: true, default: 'Add money', label: 'First button (empty = hide)' },
+      action: ACTION_FIELD,
+      button2: { type: 'text', max: 20, i18n: true, default: 'Send', label: 'Second button (empty = hide)' },
+      action2: { type: 'action', default: null, label: 'When the second button is tapped' },
+      color: COLOR(),
+      colorTo: { type: 'color', default: null, nullable: true, label: 'Gradient end colour (empty = automatic)' },
+      ...LOADING,
+    },
+  },
+  iconmenu: {
+    group: 'pro', label: 'Quick actions grid',
+    fields: {
+      title: { type: 'text', max: 40, i18n: true, default: 'Quick actions', label: 'Title (empty = none)' },
+      columns: { type: 'select', options: [['3', '3 columns'], ['4', '4 columns'], ['5', '5 columns']], default: '4', label: 'Columns' },
+      look: { type: 'select', options: [['soft', 'Soft tint'], ['solid', 'Solid colour'], ['outline', 'Outline']], default: 'soft', label: 'Icon look' },
+      items: {
+        type: 'objlist', maxItems: 20, label: 'Actions', itemLabel: 'Action',
+        fields: {
+          icon: { type: 'icon', default: 'star', label: 'Icon' },
+          label: { type: 'text', max: 20, i18n: true, default: 'Action', label: 'Label' },
+          badge: { type: 'text', max: 6, default: '', label: 'Badge (empty = none)' },
+          color: { type: 'color', default: null, nullable: true, label: 'Colour (empty = main colour)' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { icon: 'send', label: 'Send', badge: '', color: null, action: null },
+          { icon: 'wallet', label: 'Add money', badge: '', color: null, action: null },
+          { icon: 'receipt', label: 'Bills', badge: '2', color: null, action: null },
+          { icon: 'gift', label: 'Offers', badge: 'New', color: null, action: null },
+          { icon: 'ticket', label: 'Tickets', badge: '', color: null, action: null },
+          { icon: 'credit-card', label: 'Cards', badge: '', color: null, action: null },
+          { icon: 'piggy-bank', label: 'Save', badge: '', color: null, action: null },
+          { icon: 'sparkles', label: 'More', badge: '', color: null, action: null },
+        ],
+      },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  tilelist: {
+    group: 'pro', label: 'Tile list (transactions, settings)',
+    fields: {
+      title: { type: 'text', max: 40, i18n: true, default: 'Recent activity', label: 'Title (empty = none)' },
+      avatar: { type: 'select', options: [['icon', 'Icon'], ['initial', 'First letter']], default: 'icon', label: 'Left badge shows' },
+      showChevron: { type: 'bool', default: false, label: 'Arrow on the right' },
+      dividers: { type: 'bool', default: true, label: 'Lines between rows' },
+      items: {
+        type: 'objlist', maxItems: 40, label: 'Rows', itemLabel: 'Row',
+        fields: {
+          icon: { type: 'icon', default: 'wallet', label: 'Icon' },
+          title: { type: 'text', max: 50, i18n: true, default: 'Payment received', label: 'Title' },
+          subtitle: { type: 'text', max: 60, i18n: true, default: 'Today, 10:24 AM', label: 'Small text' },
+          value: { type: 'text', max: 20, default: '+₹1,200', label: 'Value on the right (empty = none)' },
+          tone: { type: 'select', options: [['none', 'Plain'], ['positive', 'Green'], ['negative', 'Red']], default: 'positive', label: 'Value colour' },
+          unread: { type: 'bool', default: false, label: 'Unread dot' },
+          action: ACTION_FIELD,
+        },
+        default: [
+          { icon: 'wallet', title: 'Payment received', subtitle: 'Today, 10:24 AM', value: '+₹1,200', tone: 'positive', unread: true, action: null },
+          { icon: 'shopping-bag', title: 'Grocery order', subtitle: 'Yesterday', value: '-₹640', tone: 'negative', unread: false, action: null },
+          { icon: 'zap', title: 'Electricity bill', subtitle: '12 Dec', value: '-₹1,850', tone: 'negative', unread: false, action: null },
+          { icon: 'gift', title: 'Cashback', subtitle: '10 Dec', value: '+₹50', tone: 'positive', unread: false, action: null },
+        ],
+      },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  mediacard: {
+    group: 'pro', label: 'Media card',
+    fields: {
+      layout: { type: 'select', options: [['vertical', 'Picture on top'], ['horizontal', 'Picture on the left'], ['overlay', 'Text over the picture']], default: 'vertical', label: 'Layout' },
+      title: { type: 'text', max: 80, i18n: true, default: 'Sunrise trek to the hills', label: 'Title' },
+      subtitle: { type: 'text', max: 120, i18n: true, default: 'Two days, guide and meals included.', label: 'Text (empty = none)' },
+      meta: { type: 'text', max: 60, i18n: true, default: '4.8 ★ · 2 days', label: 'Small line (empty = none)' },
+      tag: { type: 'text', max: 20, i18n: true, default: 'Popular', label: 'Corner tag (empty = none)' },
+      price: { type: 'text', max: 20, default: '₹2,499', label: 'Price (empty = none)' },
+      src: { type: 'url', default: '', label: 'Picture link' },
+      srcUpload: { type: 'upload', default: null, label: 'Or upload a picture' },
+      imageHeight: { type: 'number', min: 80, max: 320, unit: 'px', default: 150, label: 'Picture height' },
+      button: { type: 'text', max: 24, i18n: true, default: 'Book now', label: 'Button text (empty = hide)' },
+      action: ACTION_FIELD,
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  greetingheader: {
+    group: 'pro', label: 'Greeting header',
+    fields: {
+      greeting: { type: 'text', max: 40, i18n: true, default: 'Good morning', label: 'Greeting' },
+      name: { type: 'text', max: 40, default: 'Aarav', label: 'Name' },
+      subtitle: { type: 'text', max: 80, i18n: true, default: 'What would you like to do today?', label: 'Small text (empty = none)' },
+      src: { type: 'url', default: '', label: 'Photo link' },
+      srcUpload: { type: 'upload', default: null, label: 'Or upload a photo' },
+      action: { type: 'action', default: null, label: 'When the photo is tapped' },
+      showBell: { type: 'bool', default: true, label: 'Bell button' },
+      bellCount: { type: 'text', max: 4, default: '3', label: 'Bell badge (empty = none)' },
+      bellAction: { type: 'action', default: null, label: 'When the bell is tapped' },
+      showSearch: { type: 'bool', default: true, label: 'Search box under the greeting' },
+      searchPlaceholder: { type: 'text', max: 40, i18n: true, default: 'Search anything…', label: 'Search box text' },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  onboarding: {
+    group: 'pro', label: 'Onboarding slides',
+    fields: {
+      height: { type: 'number', min: 260, max: 700, unit: 'px', default: 380, label: 'Height' },
+      slides: {
+        type: 'objlist', maxItems: 6, label: 'Slides', itemLabel: 'Slide',
+        fields: {
+          icon: { type: 'icon', default: 'sparkles', label: 'Icon' },
+          title: { type: 'text', max: 60, i18n: true, default: 'Welcome', label: 'Title' },
+          text: { type: 'text', max: 160, i18n: true, default: 'A short line about this step.', label: 'Text' },
+        },
+        default: [
+          { icon: 'sparkles', title: 'Welcome to the app', text: 'Everything you need, in one simple place.' },
+          { icon: 'zap', title: 'Fast and easy', text: 'Do in seconds what used to take minutes.' },
+          { icon: 'shield-check', title: 'Safe and private', text: 'Your data stays yours, always.' },
+        ],
+      },
+      showSkip: { type: 'bool', default: true, label: 'Skip button' },
+      skipText: { type: 'text', max: 16, i18n: true, default: 'Skip', label: 'Skip text' },
+      nextText: { type: 'text', max: 16, i18n: true, default: 'Next', label: 'Next text' },
+      doneText: { type: 'text', max: 24, i18n: true, default: 'Get started', label: 'Last slide button' },
+      action: { type: 'action', default: null, label: 'When it is finished or skipped' },
+      color: COLOR(),
+    },
+  },
+  stickycta: {
+    group: 'pro', label: 'Bottom action bar',
+    fields: {
+      label: { type: 'text', max: 24, i18n: true, default: 'Total', label: 'Small text (empty = none)' },
+      value: { type: 'text', max: 20, default: '₹1,299', label: 'Price / value (empty = none)' },
+      note: { type: 'text', max: 40, i18n: true, default: 'Inclusive of taxes', label: 'Tiny note (empty = none)' },
+      button: { type: 'text', max: 24, i18n: true, default: 'Checkout', label: 'Button text' },
+      action: ACTION_FIELD,
+      raised: { type: 'bool', default: true, label: 'Shadow on top' },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  avatargroup: {
+    group: 'pro', label: 'Avatar group',
+    fields: {
+      size: { type: 'select', options: [['sm', 'Small'], ['md', 'Medium'], ['lg', 'Large']], default: 'md', label: 'Size' },
+      max: { type: 'number', min: 2, max: 8, default: 4, label: 'Show up to' },
+      more: { type: 'number', min: 0, max: 9999, default: 0, label: 'Extra people not listed (adds to the +N)' },
+      label: { type: 'text', max: 60, i18n: true, default: '120 people joined', label: 'Text next to the avatars (empty = none)' },
+      items: {
+        type: 'objlist', maxItems: 12, label: 'People', itemLabel: 'Person',
+        fields: {
+          name: { type: 'text', max: 40, default: 'Aarav Sharma', label: 'Name' },
+          src: { type: 'url', default: '', label: 'Photo link (empty = first letters)' },
+        },
+        default: [{ name: 'Aarav Sharma', src: '' }, { name: 'Diya Patel', src: '' }, { name: 'Kabir Singh', src: '' }, { name: 'Meera Nair', src: '' }, { name: 'Rohan Das', src: '' }],
+      },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  loader: {
+    group: 'pro', label: 'Loader (spinner, dots, bar)',
+    fields: {
+      variant: { type: 'select', options: [['spinner', 'Spinner'], ['ring', 'Ring'], ['dots', 'Bouncing dots'], ['bar', 'Moving bar'], ['pulse', 'Pulse']], default: 'spinner', label: 'Look' },
+      message: { type: 'text', max: 60, i18n: true, default: 'Loading…', label: 'Message (empty = none)' },
+      size: { type: 'number', min: 16, max: 120, unit: 'px', default: 44, label: 'Size' },
+      height: { type: 'number', min: 0, max: 700, unit: 'px', default: 160, label: 'Area height (0 = just the loader)' },
+      color: COLOR(),
+    },
+  },
+  plancard: {
+    group: 'pro', label: 'Pricing plan card',
+    fields: {
+      name: { type: 'text', max: 30, i18n: true, default: 'Pro', label: 'Plan name' },
+      price: { type: 'text', max: 16, default: '₹499', label: 'Price' },
+      period: { type: 'text', max: 16, i18n: true, default: '/ month', label: 'Period (empty = none)' },
+      badge: { type: 'text', max: 20, i18n: true, default: 'Most popular', label: 'Tag (empty = none)' },
+      description: { type: 'text', max: 100, i18n: true, default: 'Everything you need to grow.', label: 'Short text (empty = none)' },
+      features: {
+        type: 'objlist', maxItems: 12, label: 'Features', itemLabel: 'Feature',
+        fields: {
+          text: { type: 'text', max: 60, i18n: true, default: 'A feature', label: 'Feature' },
+          included: { type: 'bool', default: true, label: 'Included' },
+        },
+        default: [{ text: 'Unlimited projects', included: true }, { text: 'Priority support', included: true }, { text: 'Custom branding', included: true }, { text: 'API access', included: false }],
+      },
+      button: { type: 'text', max: 24, i18n: true, default: 'Choose plan', label: 'Button text' },
+      action: ACTION_FIELD,
+      highlight: { type: 'bool', default: true, label: 'Highlighted (coloured border)' },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  ratingsummary: {
+    group: 'pro', label: 'Rating summary',
+    fields: {
+      average: { type: 'text', max: 6, default: '4.6', label: 'Average' },
+      total: { type: 'text', max: 30, i18n: true, default: '1,248 ratings', label: 'Count text' },
+      distribution: { type: 'text', max: 40, default: '70,18,7,3,2', label: 'Share of 5, 4, 3, 2 and 1 star (percent, separated by commas)' },
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+  progresscard: {
+    group: 'pro', label: 'Progress / goal card',
+    fields: {
+      title: { type: 'text', max: 40, i18n: true, default: 'Daily goal', label: 'Title' },
+      subtitle: { type: 'text', max: 80, i18n: true, default: '7,200 of 10,000 steps', label: 'Small text (empty = none)' },
+      value: { type: 'number', min: 0, max: 100, unit: '%', default: 72, label: 'Progress' },
+      shape: { type: 'select', options: [['ring', 'Ring'], ['bar', 'Bar']], default: 'ring', label: 'Shape' },
+      centerText: { type: 'text', max: 10, default: '', label: 'Text inside (empty = the percent)' },
+      icon: { type: 'icon', default: 'run', label: 'Icon (empty = none)' },
+      button: { type: 'text', max: 24, i18n: true, default: '', label: 'Button text (empty = hide)' },
+      action: ACTION_FIELD,
+      color: COLOR(),
+      ...LOADING,
+    },
+  },
+
   /* ---------- Modern UI & Interaction ---------- */
   bottomnavitem: {
     group: 'nav', label: 'Bottom navigation item',
@@ -2590,7 +2838,7 @@ export const COMPONENTS = {
 
 export const GROUPS = [
   ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
-  ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'],
+  ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
 /** Default props of a new component. */

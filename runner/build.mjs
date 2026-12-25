@@ -1,4 +1,4 @@
-// Builds one APK for the editor on a GitHub Actions runner.
+// Builds the APK and/or Play Store AAB for the editor on a GitHub Actions runner.
 // Usage: node runner/build.mjs <payload-url> <token> <out-dir>
 // The editor serves the app's data (screens, images, backend address) at <payload-url>?token=<token> once.
 import { spawn } from 'node:child_process';
@@ -23,10 +23,11 @@ if (url.startsWith('file:')) {
   if (!res.ok) throw new Error(`Could not fetch the app data (HTTP ${res.status})`);
   payload = await res.json();
 }
-const { project, archs, split } = payload;
+const { project, archs, split, format = 'apk', signing } = payload;
 
 if (!PKG.test(project.packageName)) throw new Error('Invalid package name');
 if (!Array.isArray(archs) || !archs.length || archs.some((a) => !ARCHS[a])) throw new Error('Invalid CPU types');
+if (!['apk', 'aab', 'both'].includes(format)) throw new Error('Invalid build format');
 
 const run = (cmd, args, cwd) => new Promise((resolve, reject) => {
   console.log(`$ ${cmd} ${args.join(' ')}`);
@@ -42,24 +43,34 @@ fs.mkdirSync(work, { recursive: true });
 
 const org = project.packageName.split('.').slice(0, -1).join('.') || 'com.example';
 await run('flutter', ['create', '--platforms', 'android', '--org', org, '--project-name', 'app_runtime', 'app'], work);
-overlayProject(appDir, project, {
+overlayProject(appDir, { ...project, signing }, {
   uploads: (payload.uploads || []).map((u) => ({ id: u.id, mime: u.mime, data: Buffer.from(u.data, 'base64') })),
   api: payload.api || null,
   log: (l) => console.log(l),
 });
 await run('flutter', ['pub', 'get'], appDir);
 
-const args = ['build', 'apk', '--release', '--target-platform', archs.map((a) => ARCHS[a][0]).join(','), '--obfuscate', '--split-debug-info=build/symbols'];
-if (split) args.push('--split-per-abi');
-if (project.previewer) args.push('-t', 'lib/live_main.dart');
-await run('flutter', args, appDir);
-
+const flags = ['--release', '--target-platform', archs.map((a) => ARCHS[a][0]).join(','), '--obfuscate', '--split-debug-info=build/symbols'];
+if (project.previewer) flags.push('-t', 'lib/live_main.dart');
 fs.mkdirSync(outDir, { recursive: true });
-const built = path.join(appDir, 'build/app/outputs/flutter-apk');
-const files = split ? archs.map((a) => [a, `app-${ARCHS[a][1]}-release.apk`]) : [['all', 'app-release.apk']];
-for (const [key, name] of files) {
-  const src = path.join(built, name);
-  if (!fs.existsSync(src)) throw new Error(`Build finished but ${name} is missing`);
-  fs.copyFileSync(src, path.join(outDir, `${key}.apk`));
+const copyOut = (from, to) => {
+  const src = path.join(appDir, 'build/app/outputs', from);
+  if (!fs.existsSync(src)) throw new Error(`Build finished but ${from} is missing`);
+  fs.copyFileSync(src, path.join(outDir, to));
+};
+try {
+  if (format !== 'aab') {
+    await run('flutter', ['build', 'apk', ...flags, ...(split ? ['--split-per-abi'] : [])], appDir);
+    if (split) for (const a of archs) copyOut(`flutter-apk/app-${ARCHS[a][1]}-release.apk`, `${a}.apk`);
+    else copyOut('flutter-apk/app-release.apk', 'all.apk');
+  }
+  if (format !== 'apk') {
+    await run('flutter', ['build', 'appbundle', ...flags], appDir);
+    copyOut('bundle/release/app-release.aab', 'aab.aab');
+  }
+} finally {
+  // The user's signing key never stays on disk.
+  fs.rmSync(path.join(appDir, 'android/app/upload-keystore.jks'), { force: true });
+  fs.rmSync(path.join(appDir, 'android/key.properties'), { force: true });
 }
 console.log('Done:', fs.readdirSync(outDir).join(', '));

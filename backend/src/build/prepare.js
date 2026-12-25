@@ -218,6 +218,58 @@ export function collectDeepLinkSchemes(schema) {
 // flutter_local_notifications needs Java 8+ library desugaring.
 export const COMPILE_SDK = 37;
 
+/**
+ * Configures release keystore signing in `android/key.properties` and `android/app/build.gradle(.kts)`
+ * when custom release credentials are provided (required for Google Play `.aab` / `.apk` uploads).
+ */
+export function applySigning(appDir, signing) {
+  if (!signing || signing.mode !== 'custom' || !signing.keystoreBase64) return;
+  const androidDir = path.join(appDir, 'android');
+  const appSubDir = path.join(androidDir, 'app');
+  if (!fs.existsSync(appSubDir)) throw new Error('Android folder missing before signing setup');
+
+  const ksBytes = Buffer.from(signing.keystoreBase64, 'base64');
+  const ksDest = path.join(appSubDir, 'upload-keystore.jks');
+  fs.writeFileSync(ksDest, ksBytes, { mode: 0o600 });
+
+  const escProp = (v) => String(v || '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '');
+  const propsText = [
+    `storePassword=${escProp(signing.storePassword)}`,
+    `keyPassword=${escProp(signing.keyPassword || signing.storePassword)}`,
+    `keyAlias=${escProp(signing.keyAlias)}`,
+    'storeFile=upload-keystore.jks',
+  ].join('\n');
+  fs.writeFileSync(path.join(androidDir, 'key.properties'), `${propsText}\n`, { mode: 0o600 });
+
+  const kts = path.join(appSubDir, 'build.gradle.kts');
+  const groovy = path.join(appSubDir, 'build.gradle');
+  if (fs.existsSync(kts)) {
+    let src = fs.readFileSync(kts, 'utf8');
+    if (!src.includes('java.util.Properties')) {
+      src = `import java.util.Properties\nimport java.io.FileInputStream\n\n${src}`;
+    }
+    if (!src.includes('keystorePropertiesFile')) {
+      src = src.replace(
+        /android\s*\{/,
+        `val keystoreProperties = Properties()\nval keystorePropertiesFile = rootProject.file("key.properties")\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(FileInputStream(keystorePropertiesFile))\n}\n\nandroid {\n    signingConfigs {\n        create("release") {\n            keyAlias = keystoreProperties.getProperty("keyAlias") ?: ""\n            keyPassword = keystoreProperties.getProperty("keyPassword") ?: ""\n            storeFile = keystoreProperties.getProperty("storeFile")?.let { file(it) }\n            storePassword = keystoreProperties.getProperty("storePassword") ?: ""\n        }\n    }`,
+      );
+    }
+    src = src.replace(/signingConfig\s*=\s*signingConfigs\.getByName\("debug"\)/, 'signingConfig = signingConfigs.getByName("release")');
+    fs.writeFileSync(kts, src);
+  } else if (fs.existsSync(groovy)) {
+    let src = fs.readFileSync(groovy, 'utf8');
+    if (!src.includes('keystorePropertiesFile')) {
+      src = `def keystoreProperties = new Properties()\ndef keystorePropertiesFile = rootProject.file('key.properties')\nif (keystorePropertiesFile.exists()) {\n    keystoreProperties.load(new FileInputStream(keystorePropertiesFile))\n}\n\n${src}`;
+      src = src.replace(
+        /buildTypes\s*\{/,
+        `signingConfigs {\n        release {\n            keyAlias keystoreProperties['keyAlias']\n            keyPassword keystoreProperties['keyPassword']\n            storeFile keystoreProperties['storeFile'] ? file(keystoreProperties['storeFile']) : null\n            storePassword keystoreProperties['storePassword']\n        }\n    }\n    buildTypes {`,
+      );
+    }
+    src = src.replace(/signingConfig\s+signingConfigs\.debug/, 'signingConfig signingConfigs.release');
+    fs.writeFileSync(groovy, src);
+  }
+}
+
 function enableDesugaring(appDir) {
   const kts = path.join(appDir, 'android/app/build.gradle.kts');
   if (!fs.existsSync(kts)) throw new Error('Android gradle file not found after flutter create');
@@ -283,4 +335,8 @@ export function overlayProject(appDir, project, { uploads = [], api = null, log 
   setAppLabel(appDir, project.name);
   if (!project.previewer) applyBranding(appDir, project, uploads);
   setVersion(appDir, project.versionName, project.versionCode);
+  if (!project.previewer && project.signing?.mode === 'custom') {
+    applySigning(appDir, project.signing);
+    log(`Custom Play Store release signing applied (alias: ${project.signing.keyAlias})`);
+  }
 }
