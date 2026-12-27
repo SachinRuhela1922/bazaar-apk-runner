@@ -33,7 +33,7 @@ export function validateProjectHealth(project, { backendInfo = null } = {}) {
     ...((schema.designSystem?.variables || []).map((v) => v.key)),
     'userName', 'cartCount',
   ]);
-  const apiNames = new Set((backendInfo?.apis || []).map((a) => a.name));
+  const apiNames = new Set([...(backendInfo?.apis || []), ...(project?.schema?.localData?.apis || [])].map((a) => a.name));
 
   const checkAction = (a, sc, compId, ctxLabel) => {
     if (!a || typeof a !== 'object' || a.type === 'none') return;

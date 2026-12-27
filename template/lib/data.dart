@@ -72,7 +72,48 @@ class AppData extends ChangeNotifier {
   String _armed = ''; // row waiting for the second "delete" tap
   DateTime _armedAt = DateTime(0);
 
-  bool get hasBackend => appId.isNotEmpty && baseUrl.isNotEmpty;
+  bool get hasServer => appId.isNotEmpty && baseUrl.isNotEmpty;
+  bool get hasBackend => hasServer || localApis.isNotEmpty;
+
+  // ---- Records kept on the phone (apps whose forms save without a database) ----
+  List<Map<String, dynamic>> localApis = const [];
+  String _localId = '';
+
+  void configureLocal(Object? data) {
+    final map = data is Map ? data : const {};
+    _localId = '${map['id'] ?? ''}';
+    localApis = (map['apis'] as List? ?? const []).whereType<Map>().map((e) => e.cast<String, dynamic>()).toList();
+  }
+
+  Future<dynamic> _localCall(Map<String, dynamic> api, Uri uri, String method, Map<String, dynamic>? body) async {
+    final prefs = await SharedPreferences.getInstance();
+    final key = 'local.$_localId.${api['table']}';
+    var rows = <Map<String, dynamic>>[];
+    try {
+      rows = (jsonDecode(prefs.getString(key) ?? '[]') as List).map((e) => (e as Map).cast<String, dynamic>()).toList();
+    } catch (_) {/* unreadable: start again */}
+    final id = uri.pathSegments.length > 2 ? uri.pathSegments[2] : '';
+    if (method == 'GET') {
+      final find = (uri.queryParameters['q'] ?? '').toLowerCase();
+      final found = find.isEmpty ? rows : rows.where((r) => r.entries.any((e) => e.key != 'id' && '${e.value}'.toLowerCase().contains(find))).toList();
+      final limit = int.tryParse(uri.queryParameters['limit'] ?? '') ?? 50;
+      final from = ((int.tryParse(uri.queryParameters['page'] ?? '') ?? 1) - 1) * limit;
+      return {'items': found.skip(from).take(limit).toList(), 'more': found.length > from + limit, 'total': found.length};
+    }
+    if (method == 'DELETE') {
+      rows.removeWhere((r) => r['id'] == id);
+    } else {
+      if (!(body ?? const {}).values.any((v) => v != null && v != '' && v != false)) throw const DataError('Fill in something first');
+      if (method == 'PUT') {
+        rows = [for (final r in rows) r['id'] == id ? <String, dynamic>{...r, ...body!, 'id': id} : r];
+      } else {
+        rows.insert(0, <String, dynamic>{'id': 'r${DateTime.now().microsecondsSinceEpoch}', ...body!});
+        if (rows.length > 500) rows = rows.sublist(0, 500);
+      }
+    }
+    await prefs.setString(key, jsonEncode(rows));
+    return <String, dynamic>{};
+  }
   bool get loggedIn => _token.isNotEmpty;
   String get _tokenKey => 'appdata.token.$appId';
   String get _roleKey => 'appdata.role.$appId';
@@ -127,10 +168,11 @@ class AppData extends ChangeNotifier {
 
   /// An API by name; a table name means that table's first API of the wanted kind.
   Map<String, dynamic>? apiFor(String name, String op) {
-    for (final a in apis) {
+    final all = [...apis, ...localApis];
+    for (final a in all) {
       if (a['name'] == name) return a;
     }
-    for (final a in apis) {
+    for (final a in all) {
       if (a['table'] == name && a['op'] == op) return a;
     }
     return null;
@@ -180,6 +222,13 @@ class AppData extends ChangeNotifier {
   }
 
   Future<dynamic> _call(String path, {String method = 'GET', Map<String, dynamic>? body}) async {
+    if (path.startsWith('/call/')) {
+      final uri = Uri.parse(path);
+      final name = uri.pathSegments[1];
+      for (final a in localApis) {
+        if (a['name'] == name) return _localCall(a, uri, method, body);
+      }
+    }
     final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
     int status;
     String text;
@@ -364,8 +413,8 @@ class AppData extends ChangeNotifier {
   /// Runs an API / login / signup / logout tap. Null while an earlier one is still running.
   Future<DataResult?> run(Map<String, dynamic> a) async {
     if (_busy) return null;
-    if (!hasBackend) return const DataResult(false, 'This app has no database connected');
     final type = a['type'] as String;
+    if (!hasBackend || (type != 'save' && !hasServer)) return const DataResult(false, 'This app has no database connected');
     if (type == 'logout') {
       _busy = true;
       await _setToken('');

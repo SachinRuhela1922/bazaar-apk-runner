@@ -24,6 +24,7 @@ Future<void> main() async {
   final app = jsonDecode(raw) as Map<String, dynamic>;
   final lang = await startLanguage(app);
   await AppData.instance.configure(app['api']); // the saved login, before the first screen
+  AppData.instance.configureLocal(app['localData']);
   runApp(BuiltApp(app: app, language: lang));
   final n = app['notifications'];
   setupNotifications(n is Map ? n.cast<String, dynamic>() : null);
@@ -186,6 +187,7 @@ class _AppShellState extends State<AppShell> {
     AppState.instance.addListener(_onData);
     AppState.instance.configure(widget.app['appvars']);
     AppData.instance.configure(widget.app['api']); // Live Preview: the app arrives over the network
+    AppData.instance.configureLocal(widget.app['localData']);
     showSplash = sysMap(widget.app, 'splash')['enabled'] == true;
     showOnboarding = sysMap(widget.app, 'onboarding')['enabled'] == true;
     darkMode = sysMap(widget.app, 'design')['mode'] == 'dark';

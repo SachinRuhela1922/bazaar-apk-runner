@@ -65,7 +65,7 @@ class _CloudVaultState extends State<_CloudVault> {
   String? error;
   String? busyId;
 
-  bool get _live => AppData.instance.hasBackend;
+  bool get _live => AppData.instance.hasServer;
 
   @override
   void initState() {
@@ -284,7 +284,7 @@ class _CloudUploaderState extends State<_CloudUploader> {
 
   Future<void> _pickAndUpload() async {
     final p = widget.p;
-    if (!AppData.instance.hasBackend) {
+    if (!AppData.instance.hasServer) {
       setState(() { failed = true; message = 'Connect this app to a backend to upload files.'; });
       return;
     }
