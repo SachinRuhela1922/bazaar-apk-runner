@@ -1,0 +1,52 @@
+# The backup build server: used when GitHub Actions will not start a build (free minutes used up).
+# The editor's server triggers it with the same three values the GitHub workflow gets. Pushes to this repo build nothing.
+version: 2.1
+
+parameters:
+  job_id: { type: string, default: "" }
+  payload_url: { type: string, default: "" }
+  token: { type: string, default: "" }
+
+jobs:
+  build:
+    docker:
+      - image: cimg/android:2026.12.1-node
+    resource_class: large
+    environment:
+      FLUTTER_VERSION: "3.50.3"
+    steps:
+      - checkout
+      - restore_cache:
+          keys: [flutter-3.50.3-v1]
+      - run:
+          name: Flutter
+          command: |
+            if [ ! -x "$HOME/flutter/bin/flutter" ]; then
+              curl -fsSL "https://storage.googleapis.com/flutter_infra_release/releases/stable/linux/flutter_linux_${FLUTTER_VERSION}-stable.tar.xz" | tar -xJ -C "$HOME"
+            fi
+            echo 'export PATH="$HOME/flutter/bin:$PATH"' >> "$BASH_ENV"
+      - run:
+          name: Android SDK
+          command: |
+            yes | flutter doctor --android-licenses >/dev/null || true
+            yes | sdkmanager "platforms;android-37.0" "build-tools;37.0.0" || true
+            # keep Gradle inside this machine's memory
+            mkdir -p "$HOME/.gradle"
+            printf 'org.gradle.jvmargs=-Xmx4g\norg.gradle.daemon=false\n' > "$HOME/.gradle/gradle.properties"
+      - run:
+          name: Build
+          environment:
+            PAYLOAD_URL: << pipeline.parameters.payload_url >>
+            PAYLOAD_TOKEN: << pipeline.parameters.token >>
+          command: node runner/build.mjs "$PAYLOAD_URL" "$PAYLOAD_TOKEN" out
+      - save_cache:
+          key: flutter-3.50.3-v1
+          paths: [~/flutter]
+      - store_artifacts:
+          path: out
+          destination: apk
+
+workflows:
+  build-apk:
+    when: << pipeline.parameters.job_id >>
+    jobs: [build]
