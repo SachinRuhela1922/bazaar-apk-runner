@@ -59,6 +59,7 @@ const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', defau
 /* Shared fields of the charts. */
 const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
 const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
+const MONEY_LOOK = () => ({ type: 'select', options: [['vault', 'Vault'], ['passbook', 'Passbook'], ['rings', 'Rings'], ['blocks', 'Blocks']], default: 'vault', label: 'Design' });
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
 // Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
 const LOADING = {
@@ -1830,6 +1831,21 @@ export const COMPONENTS = {
   fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), color: COLOR() } },
   fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), color: COLOR() } },
 
+  /* ---- Money manager: these work with the fixed money backend (moneyBackend.js) ---- */
+  mnbalance: { group: 'money', label: 'Money balance', fields: { look: MONEY_LOOK(), color: COLOR() } },
+  mnquick: { group: 'money', label: 'Money quick actions', fields: { look: MONEY_LOOK(), color: COLOR() } },
+  mnaccount: { group: 'money', label: 'Money account', fields: { look: MONEY_LOOK(), color: COLOR() } },
+  mnnotices: { group: 'money', label: 'Money notifications', fields: { look: MONEY_LOOK(), color: COLOR() } },
+  mndebts: { group: 'money', label: 'Money udhaar', fields: { look: MONEY_LOOK(), color: COLOR() } },
+  mntxns: { group: 'money', label: 'Money entries', fields: { source: { type: 'select', options: [['recent', 'Recent'], ['all', 'All, with search']], default: 'recent', label: 'Show' }, title: { type: 'text', max: 60, default: 'Recent', label: 'Heading' }, max: { type: 'number', min: 1, max: 500, default: 8, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnadd: { group: 'money', label: 'Money new entry', fields: { kind: { type: 'select', options: [['out', 'Spent'], ['in', 'Income'], ['move', 'Transfer']], default: 'out', label: 'Starts on' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnaccounts: { group: 'money', label: 'Money accounts', fields: { compact: { type: 'bool', default: false, label: 'Small cards' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnbudgets: { group: 'money', label: 'Money budgets', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
+  mngoals: { group: 'money', label: 'Money savings goals', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnbills: { group: 'money', label: 'Money bills', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnreport: { group: 'money', label: 'Money report', fields: { compact: { type: 'bool', default: false, label: 'Small chart' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnsupport: { group: 'money', label: 'Money help', fields: { admin: { type: 'bool', default: false, label: 'For the owner' }, look: MONEY_LOOK(), color: COLOR() } },
+
   /* ---- Social and chat: these work with the fixed social backend (socialBackend.js) ---- */
   socfeed: { group: 'social', label: 'Social feed', fields: { source: { type: 'select', options: [['all', 'Everyone'], ['following', 'People I follow'], ['saved', 'Saved'], ['one', 'The opened post']], default: 'all', label: 'Posts to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
   soccompose: { group: 'social', label: 'Social new post', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
@@ -3010,7 +3026,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['food', 'Food Delivery'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['food', 'Food Delivery'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
