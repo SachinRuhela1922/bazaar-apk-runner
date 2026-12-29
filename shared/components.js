@@ -1530,11 +1530,13 @@ export const COMPONENTS = {
       subtitleField: { type: 'column', default: '', label: 'Small text', show: (p) => p.layout === 'list' || p.layout === 'cards' },
       imageField: { type: 'column', default: '', label: 'Photo (image link)', none: 'None', show: (p) => p.layout === 'list' || p.layout === 'cards' },
       badgeField: { type: 'column', default: '', label: 'Right side value (price, status…)', none: 'None', show: (p) => p.layout === 'list' || p.layout === 'cards' },
+      subtitlePrefix: { type: 'text', max: 20, i18n: true, default: '', label: 'Before the small text (like Qty: )', show: (p) => p.layout === 'list' || p.layout === 'cards' },
+      badgePrefix: { type: 'text', max: 10, i18n: true, default: '', label: 'Before the right side value (like ₹)', show: (p) => p.layout === 'list' || p.layout === 'cards' },
       valueField: { type: 'column', default: '', label: 'Number to show', show: (p) => p.layout === 'bars' || p.layout === 'total' },
       editScreen: { type: 'screen', default: null, nullable: true, label: 'Tap a row to open (edit screen)' },
       canDelete: { type: 'bool', default: true, label: 'Show delete button', show: (p) => p.layout !== 'bars' && p.layout !== 'total' },
       deleteApi: { type: 'api', op: 'delete', default: '', label: 'Delete with (API)', show: (p) => p.canDelete && p.layout !== 'bars' && p.layout !== 'total' },
-      emptyText: { type: 'text', max: 80, i18n: true, default: 'Nothing here yet', label: 'Text when empty' },
+      emptyText: { type: 'text', max: 80, i18n: true, default: 'Nothing here yet', label: 'Text when empty', hint: 'Empty text and no heading: the list hides until it has rows.' },
       searchBox: { type: 'bool', default: false, label: 'Show a search box' },
       limit: { type: 'number', min: 1, max: 100, default: 20, label: 'Max rows' },
       color: COLOR(),
@@ -1798,6 +1800,134 @@ export const COMPONENTS = {
       showReturnBtn: { type: 'bool', default: true, label: 'Show Return / Help button' },
       color: COLOR(),
       action: ACTION_FIELD,
+    },
+  },
+
+  /* ---- Online shop: these work with the fixed shop backend (shopBackend.js) ---- */
+  shopslider: {
+    group: 'shop', label: 'Shop banner slider',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopcategories: {
+    group: 'shop', label: 'Shop categories',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Shop by category', label: 'Heading' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopproducts: {
+    group: 'shop', label: 'Shop products',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: 'Products', label: 'Heading' },
+      source: { type: 'select', options: [['products', 'All, newest first'], ['products_featured', 'Featured'], ['products_popular', 'Best sellers'], ['wishlist', 'Wishlist'], ['recent', 'Recently viewed'], ['recommended', 'Recommended for this person']], default: 'products', label: 'Which products' },
+      search: { type: 'bool', default: false, label: 'Search box' },
+      chips: { type: 'bool', default: false, label: 'Category chips' },
+      filters: { type: 'bool', default: false, label: 'Price, brand, rating filters and sorting' },
+      max: { type: 'number', min: 0, max: 100, default: 0, label: 'Show at most (0 = all)' },
+      compact: { type: 'bool', default: false, label: 'Two per row in the Bold look' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopdetail: {
+    group: 'shop', label: 'Shop product page',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopcart: {
+    group: 'shop', label: 'Shop cart and checkout',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shoporders: {
+    group: 'shop', label: 'Shop order list',
+    fields: {
+      admin: { type: 'bool', default: false, label: 'For the shop owner (all orders)' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shoporder: {
+    group: 'shop', label: 'Shop order and invoice',
+    fields: {
+      admin: { type: 'bool', default: false, label: 'For the shop owner' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopnotices: {
+    group: 'shop', label: 'Shop notifications',
+    fields: {
+      title: { type: 'text', max: 60, i18n: true, default: '', label: 'Heading' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopsupport: {
+    group: 'shop', label: 'Shop help and support',
+    fields: {
+      admin: { type: 'bool', default: false, label: 'For the shop owner' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopreport: {
+    group: 'shop', label: 'Shop sales report',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+
+  shopaccount: {
+    group: 'shop', label: 'Shop my account',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopcompare: {
+    group: 'shop', label: 'Shop compare products',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopsubscriptions: {
+    group: 'shop', label: 'Shop reorder reminders',
+    fields: {
+      admin: { type: 'bool', default: false, label: 'For the shop owner (everyone)' },
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
+    },
+  },
+  shopreviews: {
+    group: 'shop', label: 'Shop review moderation',
+    fields: {
+      look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
+      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      color: COLOR(),
     },
   },
 
@@ -2837,7 +2967,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
@@ -2861,6 +2991,7 @@ export function usedFeatures(schema) {
     if (c.type === 'cameracapture') set.add('camera');
     if (c.type === 'videorecorder') set.add('videorecord');
     if (c.type === 'mapsnav') set.add('location');
+    if (['shoporder', 'shopdetail', 'shopaccount'].includes(c.type)) set.add('share');
     if (c.type === 'qrgenerator' && c.props?.allowShare !== false) set.add('share');
     const a = c.props?.action;
     if (a?.type === 'share') set.add('share');

@@ -1125,6 +1125,8 @@ class _DataListState extends State<_DataList> {
   double _number(Map<String, dynamic> r) => double.tryParse('${r[_s(widget.p, 'valueField')] ?? ''}') ?? 0;
   String _tidy(double n) => n == n.roundToDouble() ? n.round().toString() : n.toStringAsFixed(2);
 
+  String _prefixed(String setting, String s) => s.isEmpty ? s : '${_s(widget.p, setting)}$s';
+
   void Function()? _opener(Map<String, dynamic> r) {
     final screen = widget.p['editScreen'];
     final api = _api;
@@ -1174,6 +1176,8 @@ class _DataListState extends State<_DataList> {
     final color = _c(p, 'color') ?? widget.primary;
     final title = _s(p, 'title', 'Saved items');
     final list = rows;
+    // A banner strip with no heading and no empty text takes no space until it has rows.
+    if (_s(p, 'emptyText', 'Nothing here yet').isEmpty && title.isEmpty && !_b(p, 'searchBox', false) && error.isEmpty && (list?.isEmpty ?? true)) return const SizedBox.shrink();
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(12),
@@ -1265,8 +1269,8 @@ class _DataListState extends State<_DataList> {
   }
 
   Widget _card(Map<String, dynamic> r, double width, Color color) {
-    final sub = _pick(r, 'subtitleField', 1);
-    final badge = _s(widget.p, 'badgeField').isEmpty ? '' : _pick(r, 'badgeField', -1);
+    final sub = _prefixed('subtitlePrefix', _pick(r, 'subtitleField', 1));
+    final badge = _s(widget.p, 'badgeField').isEmpty ? '' : _prefixed('badgePrefix', _pick(r, 'badgeField', -1));
     final photo = _photo(r, width, 96);
     final trash = _trash(r);
     return Card(
@@ -1294,8 +1298,8 @@ class _DataListState extends State<_DataList> {
   }
 
   Widget _row(Map<String, dynamic> r, Color color) {
-    final sub = _pick(r, 'subtitleField', 1);
-    final badge = _s(widget.p, 'badgeField').isEmpty ? '' : _pick(r, 'badgeField', -1);
+    final sub = _prefixed('subtitlePrefix', _pick(r, 'subtitleField', 1));
+    final badge = _s(widget.p, 'badgeField').isEmpty ? '' : _prefixed('badgePrefix', _pick(r, 'badgeField', -1));
     final photo = _photo(r, 44, 44);
     final trash = _trash(r);
     return ListTile(

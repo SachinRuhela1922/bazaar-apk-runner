@@ -425,8 +425,10 @@ export function createStateStore({
   const resolveText = (txt, ctx = {}) => {
     if (typeof txt !== 'string' || !txt.includes('{{')) return txt;
     const snap = getSnapshot(ctx);
-    return txt.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, path) => {
+    return txt.replace(/\{\{\s*([\w.]+)\s*\}\}/g, (match, path) => {
       const val = lookupPath(snap, path);
+      // A bare name that is not app state may be a column of the row tapped in a list: leave it.
+      if (val === undefined && ctx.keepUnknown && !path.includes('.')) return match;
       return val === undefined || val === null ? '' : String(val);
     });
   };

@@ -10,6 +10,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'box.dart' show BoxText, applyCase;
@@ -47,6 +48,9 @@ part 'chart_leaves.dart';
 part 'nav_leaves.dart';
 part 'app_leaves.dart';
 part 'ecom_leaves.dart';
+part 'shop_leaves.dart';
+part 'shop_extras.dart';
+part 'shop_text.dart';
 part 'section_leaves.dart';
 part 'pro_leaves.dart';
 part 'ui_leaves.dart';
@@ -196,7 +200,7 @@ Widget buildLeaf(BuildContext context, Map<String, dynamic> c, LeafEnv env) {
       return _avatar(p, env, primary);
     default:
       final type = '${c['type']}';
-      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _sectionLeaf(context, type, p, env, primary) ?? _proLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? _uiLeaf(context, type, p, env, primary) ?? _mobileLeaf(context, type, p, env, primary) ?? _storageLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
+      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _sectionLeaf(context, type, p, env, primary) ?? _proLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? _shopLeaf(context, type, p, env, primary) ?? _uiLeaf(context, type, p, env, primary) ?? _mobileLeaf(context, type, p, env, primary) ?? _storageLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
   }
 }
 

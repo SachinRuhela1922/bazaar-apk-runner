@@ -404,6 +404,25 @@ class AppData extends ChangeNotifier {
     return again;
   }
 
+  /// For components that work with fixed API names (the shop). Anything that changes data refreshes the lists.
+  /// [quiet]: a question sent with POST that changes nothing, so lists need not reload.
+  Future<dynamic> api(String name, {String method = 'GET', String? id, Map<String, dynamic>? body, bool quiet = false}) async {
+    final out = await _call(_path(name, id), method: method, body: body);
+    if (method != 'GET' && !quiet) _changed();
+    return out;
+  }
+
+  /// Draws the shop components again, like after the language changed.
+  void refresh() => _changed();
+
+  Future<void> deleteAccount() async {
+    await _call('/auth/me', method: 'DELETE');
+    await _setToken('');
+    picked = null;
+    clearForm();
+    _changed();
+  }
+
   Future<void> remove(String name, String id) async {
     await _call(_path(name, id), method: 'DELETE');
     if (picked?.row['id'] == id) picked = null;
