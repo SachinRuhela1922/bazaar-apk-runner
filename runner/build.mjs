@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { overlayProject } from '../backend/src/build/prepare.js';
+import { publish } from './publish.mjs';
 
 const [url, token, outDir] = process.argv.slice(2);
 if (!url || !token || !outDir) throw new Error('usage: build.mjs <payload-url> <token> <out-dir>');
@@ -73,4 +74,5 @@ try {
   fs.rmSync(path.join(appDir, 'android/app/upload-keystore.jks'), { force: true });
   fs.rmSync(path.join(appDir, 'android/key.properties'), { force: true });
 }
+await publish(outDir, payload);
 console.log('Done:', fs.readdirSync(outDir).join(', '));
