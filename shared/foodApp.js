@@ -31,7 +31,7 @@ export function readFoodPrompt(prompt) {
   const s = String(prompt || '').slice(0, 1000);
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
-  const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and)\b)/iu.exec(s);
+  const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   const look = FOOD_LOOKS.find((l) => new RegExp(`\\b${l.id} design\\b`).test(low))?.id || wantedLook(low);
   return { name: named?.[1].trim() || '', color: COLOURS[colour] || FOOD_LOOKS.find((l) => l.id === look).color, look };
 }

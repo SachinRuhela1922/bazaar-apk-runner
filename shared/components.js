@@ -13,6 +13,7 @@
 //   action           tap action (see ACTIONS)
 // `show(props)` hides a field in the editor when it doesn't apply. Missing props fall back to `default`.
 
+import { COACHING_VIEWS } from './coachingViews.js';
 import { COUNTRIES, CURRENCIES } from './countries.js';
 import { ICON_NAMES } from './icons.js';
 
@@ -59,6 +60,8 @@ const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', defau
 /* Shared fields of the charts. */
 const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
 const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
+const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], ['emerald', 'Emerald'], ['midnight', 'Midnight gold']], default: 'aurora', label: 'Design' });
+const PREVIEW_AS = () => ({ type: 'select', options: [['user', 'Student'], ['teacher', 'Teacher'], ['parent', 'Parent'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const MONEY_LOOK = () => ({ type: 'select', options: [['vault', 'Vault'], ['passbook', 'Passbook'], ['rings', 'Rings'], ['blocks', 'Blocks']], default: 'vault', label: 'Design' });
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
 // Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
@@ -1831,6 +1834,10 @@ export const COMPONENTS = {
   fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), color: COLOR() } },
   fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), color: COLOR() } },
 
+  /* ---- Coaching and school: these work with the fixed coaching backend (coachingBackend.js) ---- */
+  cxhome: { group: 'coaching', label: 'Coaching home', fields: { look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
+  cxview: { group: 'coaching', label: 'Coaching screen', fields: { view: { type: 'select', options: [...Object.entries(COACHING_VIEWS).map(([id, v]) => [id, v.title]), ['mark', 'Take attendance'], ['take', 'Take a test'], ['profile', 'Profile']], default: 'notices', label: 'Shows' }, look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
+
   /* ---- Money manager: these work with the fixed money backend (moneyBackend.js) ---- */
   mnbalance: { group: 'money', label: 'Money balance', fields: { look: MONEY_LOOK(), color: COLOR() } },
   mnquick: { group: 'money', label: 'Money quick actions', fields: { look: MONEY_LOOK(), color: COLOR() } },
@@ -3026,7 +3033,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['food', 'Food Delivery'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 

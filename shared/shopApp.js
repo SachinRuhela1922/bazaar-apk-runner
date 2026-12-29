@@ -66,7 +66,7 @@ export function readShopPrompt(prompt) {
   const kind = Object.keys(SHOP_KINDS).find((k) => has(SHOP_KINDS[k][0])) || 'general';
   const colour = Object.keys(COLOURS).find((c) => has(c));
   const design = SHOP_DESIGNS.find((d) => has(d.id))?.id || SHOP_DESIGNS[[...low].reduce((n, ch) => n + ch.charCodeAt(0), 0) % SHOP_DESIGNS.length].id;
-  const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,40}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and)\b)/iu.exec(s);
+  const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,40}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   return { kind, design, color: COLOURS[colour] || SHOP_KINDS[kind][1], name: named?.[1].trim() || '' };
 }
 
