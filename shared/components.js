@@ -79,7 +79,13 @@ const CHART_TAIL = (h) => ({ prefix: PREFIX, suffix: SUFFIX, color: { ...COLOR()
 
 export const COMPONENTS = {
   /* ---------- basic (existing types keep their prop names) ---------- */
-  appbar: { group: 'basic', label: 'App bar', fields: { text: { type: 'text', max: 60, i18n: true, default: 'Title', label: 'Title' } } },
+  appbar: { group: 'basic', label: 'App bar', fields: {
+    text: { type: 'text', max: 60, i18n: true, default: 'Title', label: 'Title' },
+    style: { type: 'select', options: [['plain', 'Plain'], ['premium', 'Premium (colour blend, round corners)']], default: 'plain', label: 'Look' },
+    subtitle: { type: 'text', max: 60, i18n: true, default: '', label: 'Small line under the title (Premium)' },
+    search: { type: 'bool', default: false, label: 'Search box, opens the Search screen (Premium)' },
+    cart: { type: 'bool', default: false, label: 'Cart button, opens the Cart screen (Premium)' },
+  } },
   text: {
     group: 'basic', label: 'Text',
     fields: {
@@ -1809,6 +1815,7 @@ export const COMPONENTS = {
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
       kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      premium: { type: 'bool', default: false, label: 'Premium look' },
       color: COLOR(),
     },
   },
@@ -1816,6 +1823,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop categories',
     fields: {
       title: { type: 'text', max: 60, i18n: true, default: 'Shop by category', label: 'Heading' },
+      premium: { type: 'bool', default: false, label: 'Premium look' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
       kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
@@ -1831,6 +1839,7 @@ export const COMPONENTS = {
       filters: { type: 'bool', default: false, label: 'Price, brand, rating filters and sorting' },
       max: { type: 'number', min: 0, max: 100, default: 0, label: 'Show at most (0 = all)' },
       compact: { type: 'bool', default: false, label: 'Two per row in the Bold look' },
+      premium: { type: 'bool', default: false, label: 'Premium look' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
       kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),

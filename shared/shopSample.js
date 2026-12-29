@@ -45,9 +45,14 @@ const KINDS = {
     ['Decor', 'Cushion set', 'Casa', 699, 999, 4.3, '1629949009765-40fc74c9ec21', ''],
   ] },
   general: { hero: ['1441986300917-64674bd600d8', '1445205170230-053b83016050'], items: [
-    ['New in', 'Everyday bag', 'Basics', 899, 1199, 4.4, '', ''],
-    ['New in', 'Steel water bottle', 'Basics', 399, 499, 4.5, '', ''],
-    ['Offers', 'Gift hamper', 'Store', 999, 1299, 4.6, '', ''],
+    ['Gadgets', 'Wireless headphones', 'Echo', 1999, 3499, 4.5, '1638803782506-d975a6809f43', ''],
+    ['Gadgets', 'Smart watch', 'Pulse', 2499, 4999, 4.3, '1575311373937-040b8e1fd5b6', ''],
+    ['Fashion', 'Street sneakers', 'Stride', 1499, 2199, 4.6, '1661336509673-910e946daf56', '6, 7, 8, 9, 10'],
+    ['Home', 'Indoor plant with pot', 'Green Nest', 449, 599, 4.7, '1634886153044-17aff58eb865', ''],
+    ['Fashion', 'City jacket', 'Northside', 1999, 2999, 4.8, '1558769132-cb1aea458c5e', 'M, L, XL'],
+    ['Home', 'Table lamp', 'Lumen', 1299, 1799, 4.4, '1580130281320-0ef0754f2bf7', ''],
+    ['Fashion', 'Summer dress', 'Studio', 1299, 1999, 4.6, '1567401893414-76b7b1e5a7a5', 'S, M, L, XL'],
+    ['Home', 'Cushion set', 'Casa', 699, 999, 4.3, '1629949009765-40fc74c9ec21', ''],
   ] },
 };
 

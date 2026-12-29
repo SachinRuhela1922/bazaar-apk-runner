@@ -1,6 +1,7 @@
 // Builds a complete shop app (screens) for the fixed backend in shopBackend.js.
 // A prompt picks the kind of shop, colour and design. Screens differ in look; the API names never do.
 import { defaultProps } from './components.js';
+import { shopSample } from './shopSample.js';
 
 // kind: [words that mean it, colour]
 export const SHOP_KINDS = {
@@ -62,13 +63,13 @@ export function readShopPrompt(prompt) {
   return { kind, design, color: COLOURS[colour] || SHOP_KINDS[kind][1], name: named?.[1].trim() || '' };
 }
 
-export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'classic', color, home: order, titles = {} } = {}) {
+export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'classic', color, home: order, titles = {}, premium = false } = {}) {
   const theme = color || (SHOP_KINDS[kind] || SHOP_KINDS.general)[1];
   const look = SHOP_DESIGNS.some((d) => d.id === design) ? design : 'classic';
   let n = 0;
   const c = (type, props = {}) => ({ id: `shop-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...props } });
-  const shop = (type, props = {}) => c(type, { look, kind, ...props });
-  const bar = (text) => c('appbar', { text });
+  const shop = (type, props = {}) => c(type, { look, kind, ...(premium && ['shopslider', 'shopcategories', 'shopproducts'].includes(type) ? { premium: true } : {}), ...props });
+  const bar = (text, more = {}) => c('appbar', { text, ...(premium ? { style: 'premium', ...more } : {}) });
   const text = (t, style = 'body') => c('text', { text: t, style });
   const go = (screen) => ({ type: 'screen', screen, url: '' });
   const save = (value, screen = null) => ({ type: 'save', value, screen, url: '' });
@@ -81,6 +82,8 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
   });
   const screen = (id, title, components, role) => ({ id, name: title, components, ...(role ? { role } : {}) });
 
+  // Premium login and sign up open with a photo of this kind of shop.
+  const welcome = (n) => (premium ? [c('image', { src: shopSample(kind).banners[n].image, height: 170, radius: 20 })] : []);
   const slider = () => shop('shopslider');
   const categories = () => shop('shopcategories');
   const shelf = (source, title, max = 6) => shop('shopproducts', { source, title, max });
@@ -99,6 +102,8 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
     home.splice(0, home.length, ...order.map((key) => part[key]).filter(Boolean));
   }
   home.push(shelf('recommended', 'Recommended for you', 4), shelf('recent', 'Recently viewed', 4));
+  // Premium ends the home screen with a long grid of everything, so products keep coming as you scroll.
+  if (premium) home.push(shelf('products', 'All products', 40));
 
   const productFields = (saveApi, label, after) => [
     input('Product name', 'name', { required: true }), input('Price', 'price', { keyboard: 'number', required: true }),
@@ -110,10 +115,10 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
   ];
 
   const screens = [
-    screen('home', 'Home', [bar(name), ...home]),
-    screen('categories', 'Categories', [bar('Categories'), shop('shopproducts', { source: 'products', title: '', chips: true, filters: true })]),
+    screen('home', 'Home', [bar(name, { subtitle: 'Fresh picks for you, delivered', search: true, cart: true }), ...home]),
+    screen('categories', 'Categories', [bar('Categories', { cart: true }), shop('shopproducts', { source: 'products', title: '', chips: true, filters: true })]),
     screen('search', 'Search', [bar('Search'), shop('shopproducts', { source: 'products', title: '', search: true, filters: true })]),
-    screen('product', 'Product', [bar('Product'), shop('shopdetail')]),
+    screen('product', 'Product', [bar('Product', { cart: true }), shop('shopdetail')]),
     screen('cart', 'Cart', [bar('My cart'), shop('shopcart')]),
     screen('wishlist', 'Wishlist', [bar('Wishlist'), shop('shopproducts', { source: 'wishlist', title: '' })]),
     screen('orders', 'My orders', [bar('My orders'), shop('shoporders')]),
@@ -142,13 +147,16 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
     ]),
     screen('help', 'Help', [bar('Help and support'), shop('shopsupport'), text('Privacy: your details are used only to deliver your orders. Edit this screen to add your terms.', 'caption')]),
     screen('login', 'Login', [
-      bar('Log in'), text(name, 'title'), text('Log in to shop, track orders and save your wishlist.', 'caption'),
+      bar(premium ? name : 'Log in', { subtitle: 'Welcome back' }), ...welcome(0),
+      text(premium ? 'Log in to your account' : name, 'title'), text('Log in to shop, track orders and save your wishlist.', 'caption'),
       input('Email', 'email', { keyboard: 'email', required: true }), input('Password', 'password', { keyboard: 'password', required: true }),
-      button('Log in', { type: 'login' }), button('Forgot password?', go('forgot'), 'text'), button('Create a new account', go('signup'), 'text'),
+      button('Log in', { type: 'login' }), button('Forgot password?', go('forgot'), 'text'), button('Create a new account', go('signup'), premium ? 'outlined' : 'text'),
     ]),
     screen('signup', 'Sign up', [
-      bar('Create account'), input('Name', 'name'), input('Email', 'email', { keyboard: 'email', required: true }), input('Password', 'password', { keyboard: 'password', required: true }),
-      button('Sign up', { type: 'signup' }), button('I already have an account', go('login'), 'text'),
+      bar(premium ? name : 'Create account', { subtitle: 'It takes less than a minute' }), ...welcome(1),
+      ...(premium ? [text('Create your account', 'title'), text('Save your addresses, orders and wishlist in one place.', 'caption')] : []),
+      input('Name', 'name'), input('Email', 'email', { keyboard: 'email', required: true }), input('Password', 'password', { keyboard: 'password', required: true }),
+      button('Sign up', { type: 'signup' }), button('I already have an account', go('login'), premium ? 'outlined' : 'text'),
     ]),
     screen('admin', 'Shop admin', [
       bar('Shop admin'), shop('shopreport'), button('Orders, returns and refunds', go('admin-orders')), button('Add a product', go('admin-add')), button('Products and stock', go('admin-products'), 'outlined'),

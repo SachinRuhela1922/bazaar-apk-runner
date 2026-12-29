@@ -64,6 +64,18 @@ class _ShopState extends State<_Shop> {
   Color get color => widget.color;
   bool get admin => _b(p, 'admin', false);
   String get look => _s(p, 'look', 'classic');
+  bool get premium => _b(p, 'premium', false);
+
+  /// A section name; the Premium look adds a colour mark and, on short shelves, "See all".
+  Widget sectionTitle(String t, {VoidCallback? more}) {
+    if (!premium) return heading(t);
+    return Row(children: [
+      Container(width: 4, height: 18, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(9))),
+      const SizedBox(width: 8),
+      Expanded(child: label(t, size: 18, weight: FontWeight.w800)),
+      if (more != null) InkWell(onTap: more, child: label('See all ›', size: 12, weight: FontWeight.w700, ink: color)),
+    ]);
+  }
 
   @override
   void initState() {
@@ -208,11 +220,11 @@ class _ShopState extends State<_Shop> {
 
   Widget box(Widget child, {EdgeInsets pad = const EdgeInsets.all(12), VoidCallback? onTap, Color? border}) => Material(
         color: Colors.white,
-        elevation: look == 'bold' ? 4 : 0,
+        elevation: premium ? 3 : look == 'bold' ? 4 : 0,
         shadowColor: const Color(0x330F172A),
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(look == 'bold' ? 22 : 16),
-          side: look == 'bold' ? BorderSide.none : BorderSide(color: border ?? _shopLine),
+          borderRadius: BorderRadius.circular(look == 'bold' ? 22 : premium ? 20 : 16),
+          side: look == 'bold' || premium ? BorderSide.none : BorderSide(color: border ?? _shopLine),
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)),
@@ -349,7 +361,7 @@ class _ShopState extends State<_Shop> {
     final list = rows('banner_list');
     if (list.isEmpty) return const SizedBox.shrink();
     final b = list[at % list.length];
-    final height = look == 'fresh' ? 130.0 : 170.0;
+    final height = premium ? 190.0 : look == 'fresh' ? 130.0 : 170.0;
     final waiting = rows('cart_mine').length;
     final banner = ClipRRect(
       borderRadius: BorderRadius.circular(look == 'bold' ? 24 : 18),
@@ -358,7 +370,25 @@ class _ShopState extends State<_Shop> {
         child: Stack(fit: StackFit.expand, children: [
           pic(b['image']),
           const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.center, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xAA000000)]))),
-          Positioned(left: 14, right: 14, bottom: 14, child: label(_str(b['title']), size: 17, weight: FontWeight.w800, ink: Colors.white, lines: 2)),
+          Positioned(
+            left: 14,
+            right: 14,
+            bottom: 14,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              label(_str(b['title']), size: premium ? 21 : 17, weight: FontWeight.w800, ink: Colors.white, lines: 2),
+              if (premium) const SizedBox(height: 10),
+              if (premium)
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(99),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () => go('search'),
+                    child: Padding(padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8), child: label('Shop now →', size: 12, weight: FontWeight.w800, ink: color)),
+                  ),
+                ),
+            ]),
+          ),
         ]),
       ),
     );
@@ -370,9 +400,9 @@ class _ShopState extends State<_Shop> {
   Widget _categories() {
     final list = rows('category_list');
     if (list.isEmpty) return const SizedBox.shrink();
-    final side = look == 'bold' ? 66.0 : 58.0;
+    final side = premium ? 72.0 : look == 'bold' ? 66.0 : 58.0;
     return stack([
-      if (_s(p, 'title').isNotEmpty) heading(_s(p, 'title')),
+      if (_s(p, 'title').isNotEmpty) sectionTitle(_s(p, 'title')),
       strip([
         for (final c in list)
           InkWell(
@@ -380,7 +410,14 @@ class _ShopState extends State<_Shop> {
             child: SizedBox(
               width: side + 8,
               child: Column(spacing: 5, children: [
-                pic(c['image'], w: side, h: side, radius: look == 'fresh' ? 18 : side),
+                if (premium)
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(22)),
+                    child: pic(c['image'], w: side - 8, h: side - 8, radius: 18),
+                  )
+                else
+                  pic(c['image'], w: side, h: side, radius: look == 'fresh' ? 18 : side),
                 label(_str(c['name']), size: 11, weight: FontWeight.w600, lines: 1),
               ]),
             ),
@@ -412,10 +449,10 @@ class _ShopState extends State<_Shop> {
     if (!_b(p, 'filters', false) && !wish && loaded(from) && list.isEmpty) {
       return source == 'recent' && _s(p, 'title').isEmpty ? empty('🕘', 'No products yet') : const SizedBox.shrink();
     }
-    final wide = look == 'fresh';
-    final one = look == 'bold' && !_b(p, 'compact', false);
+    final wide = !premium && look == 'fresh';
+    final one = !premium && look == 'bold' && !_b(p, 'compact', false);
     return stack([
-      if (_s(p, 'title').isNotEmpty) heading(_s(p, 'title')),
+      if (_s(p, 'title').isNotEmpty) sectionTitle(_s(p, 'title'), more: max > 0 && !wish ? () => go('search') : null),
       if (_b(p, 'search', false))
         TextField(
           controller: input('search'),
@@ -459,7 +496,7 @@ class _ShopState extends State<_Shop> {
     }
 
     final photo = Stack(children: [
-      pic(x['image'], w: wide ? 100 : double.infinity, h: wide ? 130 : one ? 190 : 130),
+      pic(x['image'], w: wide ? 100 : double.infinity, h: wide ? 130 : one ? 190 : premium ? 150 : 130),
       if (_offPercent(x) > 0)
         Positioned(top: 8, left: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(6)), child: label('${_offPercent(x)}% OFF', size: 10, weight: FontWeight.w800, ink: Colors.white))),
       if (wish)
@@ -481,11 +518,15 @@ class _ShopState extends State<_Shop> {
     final info = Padding(
       padding: const EdgeInsets.all(10),
       child: stack([
-        if (_str(x['brand']).isNotEmpty) label(_str(x['brand']).toUpperCase(), size: 10, weight: FontWeight.w700, ink: _shopMuted, lines: 1),
+        if (premium)
+          SizedBox(height: 14, child: label(_str(x['brand']).toUpperCase(), size: 10, weight: FontWeight.w700, ink: _shopMuted, lines: 1))
+        else if (_str(x['brand']).isNotEmpty)
+          label(_str(x['brand']).toUpperCase(), size: 10, weight: FontWeight.w700, ink: _shopMuted, lines: 1),
         SizedBox(height: wide ? null : 34, child: label(_str(x['name']), weight: FontWeight.w600, lines: 2)),
-        rating(x['rating'], x['rating_count']),
-        priceRow(x),
-        stock ? button('Add to cart', add, outline: true, small: true) : label('Out of stock', size: 12, weight: FontWeight.w700, ink: _shopRed),
+        // Fixed heights keep the two cards of a row the same size.
+        if (premium) SizedBox(height: 20, child: Align(alignment: Alignment.centerLeft, child: rating(x['rating'], x['rating_count']))) else rating(x['rating'], x['rating_count']),
+        if (premium) SizedBox(height: 22, child: FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: priceRow(x))) else priceRow(x),
+        stock ? button(premium ? '+ Add to cart' : 'Add to cart', add, outline: !premium, small: true) : label('Out of stock', size: 12, weight: FontWeight.w700, ink: _shopRed),
       ], 4),
     );
     return box(wide ? Row(crossAxisAlignment: CrossAxisAlignment.start, children: [photo, Expanded(child: info)]) : stack([photo, info], 0), pad: EdgeInsets.zero, onTap: view);

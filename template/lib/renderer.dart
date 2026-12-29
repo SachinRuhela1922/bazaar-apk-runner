@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 
 import 'box.dart';
 import 'leaves.dart';
@@ -10,6 +11,86 @@ String? appBarTitle(Map<String, dynamic> screen) {
     if (c['type'] == 'appbar') return _s(c['props'], 'text', '');
   }
   return null;
+}
+
+/// The props of the screen's app bar component, or an empty map.
+Map<String, dynamic> appBarProps(Map<String, dynamic> screen) {
+  for (final c in ((screen['components'] as List?) ?? []).whereType<Map>()) {
+    if (c['type'] == 'appbar') return ((c['props'] as Map?) ?? {}).cast<String, dynamic>();
+  }
+  return {};
+}
+
+/// The Premium look of the app bar (web: Leaves.jsx): a colour blend with round corners, and
+/// optionally a small line under the title, a cart button and a search box.
+PreferredSizeWidget premiumAppBar({
+  required Map<String, dynamic> props,
+  required String title,
+  required Color color,
+  VoidCallback? onBack,
+  VoidCallback? onMenu,
+  VoidCallback? onCart,
+  VoidCallback? onSearch,
+}) {
+  final subtitle = _s(props, 'subtitle', '');
+  Widget round(IconData icon, String tip, VoidCallback tap) => Material(
+        color: Colors.white.withValues(alpha: 0.18),
+        borderRadius: BorderRadius.circular(14),
+        child: IconButton(tooltip: tip, icon: Icon(icon, color: Colors.white, size: 20), onPressed: tap),
+      );
+  return PreferredSize(
+    preferredSize: Size.fromHeight(onSearch == null ? 76 : 136),
+    child: AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, Color.lerp(color, const Color(0xFF0B1020), 0.45)!]),
+          borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
+          boxShadow: const [BoxShadow(color: Color(0x2E0F172A), blurRadius: 24, offset: Offset(0, 10))],
+        ),
+        child: SafeArea(
+          bottom: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              Row(children: [
+                if (onBack != null) ...[round(Icons.arrow_back, 'Back', onBack), const SizedBox(width: 10)]
+                else if (onMenu != null) ...[round(Icons.menu, 'Open menu', onMenu), const SizedBox(width: 10)],
+                Expanded(
+                  child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.w800)),
+                    if (subtitle.isNotEmpty)
+                      Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Color(0xD9FFFFFF), fontSize: 12)),
+                  ]),
+                ),
+                if (onCart != null) round(Icons.shopping_cart_outlined, 'Cart', onCart),
+              ]),
+              if (onSearch != null) ...[
+                const SizedBox(height: 14),
+                Material(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: onSearch,
+                    child: const SizedBox(
+                      height: 44,
+                      child: Row(children: [
+                        SizedBox(width: 14),
+                        Icon(Icons.search, size: 18, color: Color(0xFF64748B)),
+                        SizedBox(width: 8),
+                        Text('Search products', style: TextStyle(color: Color(0xFF64748B), fontSize: 14)),
+                      ]),
+                    ),
+                  ),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// A ☰ drawn on a canvas (and given no action of its own) opens the sidebar, so no second button is

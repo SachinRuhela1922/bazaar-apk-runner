@@ -544,6 +544,16 @@ class _AppShellState extends State<AppShell> {
             : null,
         appBar: appbarText == null
             ? null
+            : appBarProps(screen)['style'] == 'premium'
+            ? premiumAppBar(
+                props: appBarProps(screen),
+                title: appbarText,
+                color: widget.primary,
+                onBack: history.length > 1 ? pop : null,
+                onMenu: openDrawer,
+                onCart: appBarProps(screen)['cart'] == true ? () => push('cart') : null,
+                onSearch: appBarProps(screen)['search'] == true ? () => push('search') : null,
+              )
             : AppBar(
                 title: Text(appbarText),
                 backgroundColor: widget.primary,
