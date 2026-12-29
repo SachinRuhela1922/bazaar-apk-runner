@@ -57,6 +57,7 @@ const ACTION_FIELD = { type: 'action', default: null, label: 'When tapped' };
 const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', default: d, label: 'Corner radius' });
 
 /* Shared fields of the charts. */
+const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
 // Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
 const LOADING = {
@@ -1809,6 +1810,19 @@ export const COMPONENTS = {
     },
   },
 
+  /* ---- Social and chat: these work with the fixed social backend (socialBackend.js) ---- */
+  socfeed: { group: 'social', label: 'Social feed', fields: { source: { type: 'select', options: [['all', 'Everyone'], ['following', 'People I follow'], ['saved', 'Saved'], ['one', 'The opened post']], default: 'all', label: 'Posts to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
+  soccompose: { group: 'social', label: 'Social new post', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  soccomments: { group: 'social', label: 'Social comments', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socpeople: { group: 'social', label: 'Social people list', fields: { source: { type: 'select', options: [['search', 'Search everyone'], ['followers', 'My followers'], ['following', 'People I follow'], ['blocked', 'Blocked']], default: 'search', label: 'People to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
+  socprofile: { group: 'social', label: 'Social profile', fields: { mine: { type: 'bool', default: true, label: 'My own profile' }, look: SOCIAL_LOOK(), color: COLOR() } },
+  socedit: { group: 'social', label: 'Social edit profile', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socchats: { group: 'social', label: 'Social chat list', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socchat: { group: 'social', label: 'Social chat room', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socalerts: { group: 'social', label: 'Social notifications', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socsettings: { group: 'social', label: 'Social settings', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+  socadmin: { group: 'social', label: 'Social moderation', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
+
   /* ---- Online shop: these work with the fixed shop backend (shopBackend.js) ---- */
   shopslider: {
     group: 'shop', label: 'Shop banner slider',
@@ -2976,7 +2990,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
