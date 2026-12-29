@@ -6,6 +6,7 @@ import { shopSample } from './shopSample.js';
 // kind: [words that mean it, colour]
 export const SHOP_KINDS = {
   grocery: ['grocery kirana sabzi vegetable fruit supermarket ration dairy', '#15803D'],
+  jewellery: ['jewellery jewelry jeweller jeweler ornament bangle', '#A16207'],
   fashion: ['fashion cloth kapda garment boutique saree shoe footwear dress apparel wear', '#BE185D'],
   electronics: ['electronic mobile phone laptop gadget appliance computer', '#1D4ED8'],
   food: ['food bakery cake sweet mithai restaurant tiffin meal pizza', '#C2410C'],
@@ -26,9 +27,15 @@ const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7
 /** True when someone asks for an app that sells things. A booking or billing app of a shop is not one. */
 export function isShopPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
-  if (/\b(booking|appointment|billing|invoice|attendance|khata|inventory only)\b/.test(s)) return false;
+  // Shops that sell a service or only keep accounts are not online stores.
+  if (/\b(booking|appointment|billing|invoice|attendance|khata|inventory only|salon|barber|parlou?r|repair|tailor|garage|laundry)\b/.test(s)) return false;
   return /\b(e-?commerce|online (shop|store)|online (shopping|selling)|shopping (app|cart)|(shop|store|dukaan|dukan) (app|application)|sell(ing)?\b.{0,40}\bonline)\b/.test(s)
-    || /\b(kirana|grocery|sabzi|vegetable|clothing|cloth|fashion|boutique|saree|shoe|footwear|electronics|mobile|furniture|cosmetic|sweet|bakery|book|toy|gift)\b.{0,20}\b(shop|store|dukaan|dukan)\b/.test(s);
+    || /\b(kirana|grocery|sabzi|vegetable|clothing|cloth|fashion|boutique|saree|shoe|footwear|electronics|mobile|furniture|cosmetic|jewell?ery|sweet|bakery|book|toy|gift)s?\b.{0,20}\b(shop|store|dukaan|dukan)\b/.test(s)
+    // "my store", "meri dukaan", "dukaan ke liye app"
+    || /\b(my|our|meri|mera|mere|apni|apna|apne|hamari|hamara)\b.{0,20}\b(shop|store|dukaan|dukan)\b/.test(s)
+    || /\b(dukaan|dukan)\b.{0,20}\b(app|application)\b/.test(s)
+    // "sell shoes", "an app to sell my products", "saree bechne ka app"
+    || /^\s*sell(ing)?\b|\b(app|application|website) (to|for) sell(ing)?\b|\bsell(ing)? (my|our) (products?|items?|goods|stuff)\b|\bbech(ne|na|ni)\b/.test(s);
 }
 
 export const SHOP_HOME = ['banner', 'categories', 'featured', 'popular', 'new'];
