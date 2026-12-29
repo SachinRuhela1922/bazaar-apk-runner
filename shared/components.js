@@ -58,6 +58,7 @@ const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', defau
 
 /* Shared fields of the charts. */
 const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
+const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
 // Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
 const LOADING = {
@@ -1810,6 +1811,25 @@ export const COMPONENTS = {
     },
   },
 
+  /* ---- Food delivery: these work with the fixed food backend (foodBackend.js) ---- */
+  fdoffers: { group: 'food', label: 'Food offer banners', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdcoupons: { group: 'food', label: 'Food coupons', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdcuisines: { group: 'food', label: 'Food cuisines', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdrestaurants: { group: 'food', label: 'Food restaurants', fields: { source: { type: 'select', options: [['all', 'All'], ['featured', 'Top picks'], ['fast', 'Fastest first'], ['veg', 'Pure veg'], ['offers', 'With offers'], ['favorites', 'Favourites']], default: 'all', label: 'Restaurants to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, search: { type: 'bool', default: false, label: 'Search box' }, look: FOOD_LOOK(), color: COLOR() } },
+  fddishes: { group: 'food', label: 'Food dishes', fields: { source: { type: 'select', options: [['popular', 'Most ordered'], ['search', 'Search'], ['cuisine', 'Opened cuisine'], ['veg', 'Veg only']], default: 'popular', label: 'Dishes to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, look: FOOD_LOOK(), color: COLOR() } },
+  fdmenu: { group: 'food', label: 'Food menu', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fddish: { group: 'food', label: 'Food dish page', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdcartbar: { group: 'food', label: 'Food cart bar', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdcart: { group: 'food', label: 'Food cart and checkout', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdorders: { group: 'food', label: 'Food orders', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
+  fdorder: { group: 'food', label: 'Food order tracking', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
+  fdrider: { group: 'food', label: 'Food delivery partner', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdaccount: { group: 'food', label: 'Food account', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdnotices: { group: 'food', label: 'Food notifications', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdsupport: { group: 'food', label: 'Food help', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
+  fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), color: COLOR() } },
+
   /* ---- Social and chat: these work with the fixed social backend (socialBackend.js) ---- */
   socfeed: { group: 'social', label: 'Social feed', fields: { source: { type: 'select', options: [['all', 'Everyone'], ['following', 'People I follow'], ['saved', 'Saved'], ['one', 'The opened post']], default: 'all', label: 'Posts to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
   soccompose: { group: 'social', label: 'Social new post', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
@@ -2990,7 +3010,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['food', 'Food Delivery'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
