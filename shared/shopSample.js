@@ -86,7 +86,7 @@ export function shopSample(kind) {
   const found = KINDS[kind] || KINDS.general;
   const categories = [...new Set(found.items.map((i) => i[0]))].map((name) => ({ name, image: shopPhoto(found.items.find((i) => i[0] === name)[6], 200) }));
   const products = found.items.map(([category, name, brand, price, mrp, rating, id, sizes], n) => ({
-    category, name, brand, price, mrp, rating, sizes, image: shopPhoto(id), stock: 20, featured: n % 2 === 0,
+    category, name, brand, price, mrp, rating, sizes, image: shopPhoto(id, 480), stock: 20, featured: n % 2 === 0,
     description: `${name} from ${brand}. This is a sample product: change the details and photo in Shop admin.`,
   }));
   const banners = found.hero.map((id, n) => ({ title: n ? 'Free delivery from ₹499' : 'Welcome offer: use code WELCOME10', image: shopPhoto(id, 900) }));

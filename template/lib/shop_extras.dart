@@ -54,9 +54,9 @@ extension _ShopExtras on _ShopState {
     final lang = _shopPrefs['lang'] ?? 'en';
     final cur = _shopPrefs['cur'] ?? 'INR';
     final links = [
-      ('orders', '📦', 'My orders'), ('wishlist', '♥', 'Wishlist'), ('addresses', '📍', 'My addresses'), ('recent', '🕘', 'Recently viewed'),
-      ('compare', '⚖️', 'Compare products'), ('subscriptions', '🔁', 'Reorder reminders'), ('notifications', '🔔', 'Notifications'),
-      ('help', '💬', 'Help and support'), ('privacy', '🔒', 'Privacy and terms'), if (AppData.instance.mayOpen('admin')) ('admin', '🛠', 'Shop admin'),
+      ('orders', Icons.inventory_2_outlined, 'My orders'), ('wishlist', Icons.favorite_border, 'Wishlist'), ('addresses', Icons.location_on_outlined, 'My addresses'), ('recent', Icons.history, 'Recently viewed'),
+      ('compare', Icons.balance_outlined, 'Compare products'), ('subscriptions', Icons.event_repeat, 'Reorder reminders'), ('notifications', Icons.notifications_none, 'Notifications'),
+      ('help', Icons.chat_bubble_outline, 'Help and support'), ('privacy', Icons.lock_outline, 'Privacy and terms'), if (AppData.instance.mayOpen('admin')) ('admin', Icons.storefront_outlined, 'Shop admin'),
     ];
     return stack([
       if (loaded('profile_mine'))
@@ -83,7 +83,7 @@ extension _ShopExtras on _ShopState {
               onTap: () => go(to),
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                child: Row(spacing: 10, children: [SizedBox(width: 22, child: Text(icon)), Expanded(child: label(text, weight: FontWeight.w600)), const Icon(Icons.chevron_right, size: 18, color: _shopMuted)]),
+                child: Row(spacing: 10, children: [Container(width: 32, height: 32, decoration: BoxDecoration(color: color.withValues(alpha: 0.08), borderRadius: BorderRadius.circular(10)), child: Icon(icon, size: 17, color: color)), Expanded(child: label(text, weight: FontWeight.w600)), const Icon(Icons.chevron_right, size: 18, color: _shopMuted)]),
               ),
             ),
         ], 0),

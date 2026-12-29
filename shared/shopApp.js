@@ -70,7 +70,7 @@ export function readShopPrompt(prompt) {
   return { kind, design, color: COLOURS[colour] || SHOP_KINDS[kind][1], name: named?.[1].trim() || '' };
 }
 
-export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'classic', color, home: order, titles = {}, premium = false } = {}) {
+export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'classic', color, home: order, titles = {}, premium = true } = {}) {
   const theme = color || (SHOP_KINDS[kind] || SHOP_KINDS.general)[1];
   const look = SHOP_DESIGNS.some((d) => d.id === design) ? design : 'classic';
   let n = 0;
@@ -110,7 +110,7 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
   }
   home.push(shelf('recommended', 'Recommended for you', 4), shelf('recent', 'Recently viewed', 4));
   // Premium ends the home screen with a long grid of everything, so products keep coming as you scroll.
-  if (premium) home.push(shelf('products', 'All products', 40));
+  if (premium) home.push(shelf('products', 'All products', 20));
 
   const productFields = (saveApi, label, after) => [
     input('Product name', 'name', { required: true }), input('Price', 'price', { keyboard: 'number', required: true }),

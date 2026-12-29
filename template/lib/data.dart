@@ -386,8 +386,15 @@ class AppData extends ChangeNotifier {
 
   Future<List<Map<String, dynamic>>> list(String name, Map<String, String> params) async => (await page(name, params)).items;
 
+  final Map<String, Future<dynamic>> _asking = {};
+
   Future<({List<Map<String, dynamic>> items, bool more, int? total})> page(String name, Map<String, String> params) async {
-    final data = await _call('${_path(name)}?${Uri(queryParameters: params).query}') as Map?;
+    // A screen with many shelves asks for the same list at once: ask the server only once.
+    final path = '${_path(name)}?${Uri(queryParameters: params).query}';
+    final key = '$version $_token $path';
+    final data = await (_asking[key] ??= _call(path).whenComplete(() {
+      _asking.remove(key);
+    })) as Map?;
     final items = (data?['items'] as List? ?? const [])
         .whereType<Map>()
         .map((e) => <String, dynamic>{for (final x in e.entries) '${x.key}': x.value is String ? absolute(x.value as String) : x.value})
