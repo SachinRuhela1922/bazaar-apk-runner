@@ -71,7 +71,7 @@ const CLINIC_LOOK = () => ({ type: 'select', options: [['care', 'Care blue'], ['
 const CLINIC_AS = () => ({ type: 'select', options: [['user', 'Patient'], ['doctor', 'Doctor'], ['reception', 'Reception'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const GYM_LOOK = () => ({ type: 'select', options: [['volt', 'Volt'], ['ember', 'Ember'], ['pulse', 'Pulse light']], default: 'volt', label: 'Design' });
 const GYM_AS = () => ({ type: 'select', options: [['user', 'Member'], ['trainer', 'Trainer'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
-const RESTO_LOOK = () => ({ type: 'select', options: [['saffron', 'Saffron'], ['olive', 'Olive light'], ['wine', 'Wine']], default: 'saffron', label: 'Design' });
+const RESTO_LOOK = () => ({ type: 'select', options: [['saffron', 'Saffron'], ['olive', 'Olive light'], ['wine', 'Wine'], ['fine', 'Fine dining'], ['cafe', 'Cafe'], ['dhaba', 'Dhaba'], ['south', 'South Indian'], ['sweets', 'Sweets and snacks']], default: 'saffron', label: 'Design' });
 const RESTO_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['waiter', 'Waiter'], ['kitchen', 'Kitchen'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const HOTEL_LOOK = () => ({ type: 'select', options: [['lake', 'Lake'], ['dusk', 'Dusk'], ['stone', 'Rose stone']], default: 'lake', label: 'Design' });
 const HOTEL_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['desk', 'Front desk'], ['housekeeping', 'Housekeeping'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });

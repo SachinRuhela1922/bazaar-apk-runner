@@ -3,10 +3,18 @@
 part of 'leaves.dart';
 
 const _rsFlows = {'member_list', 'kitchen_list', 'order_list', 'item_list', 'ask_list', 'booking_list'};
-const _rsLooks = {
-  'saffron': (accent: Color(0xFFFFB020), base: Color(0xFFB45309), hero: [Color(0xFFFFC94D), Color(0xFFFF9416), Color(0xFFE2560F)], soft: Color(0xFF3A2A0E), card: Color(0xFF1E1812), ink: Color(0xFFFFF6E9), mut: Color(0xFFA2927C), line: Color(0xFF32291E)),
-  'olive': (accent: Color(0xFF2F6B3C), base: Color(0xFF2F6B3C), hero: [Color(0xFF183D24), Color(0xFF2F6B3C), Color(0xFF7BA35A)], soft: Color(0xFFE7F0E2), card: Color(0xFFFFFFFF), ink: Color(0xFF1D2A1F), mut: Color(0xFF6F7A6C), line: Color(0xFFE8E3D5)),
-  'wine': (accent: Color(0xFFF0607C), base: Color(0xFFBE2F55), hero: [Color(0xFF4A0720), Color(0xFFA3173F), Color(0xFFF0607C)], soft: Color(0xFF3D1421), card: Color(0xFF211017), ink: Color(0xFFFFF0F3), mut: Color(0xFFAA8A93), line: Color(0xFF361C26)),
+typedef _RsLook = ({Color accent, Color base, List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line, Color on, Color hink, String layout, bool serif, String photo, String head, String action, String stat, String statLabel});
+
+Color _rsHex(Object? v) => Color(0xFF000000 | int.parse(_str(v).substring(1), radix: 16));
+
+/// The designs from shared/restoApp.js. One with a layout is one kind of restaurant.
+final Map<String, _RsLook> _rsLooks = {
+  for (final l in (_rsData['looks'] as List).cast<Map>())
+    _str(l['id']): (
+      accent: _rsHex(l['accent']), base: _rsHex(l['color']), hero: [for (final c in l['hero'] as List) _rsHex(c)], soft: _rsHex(l['soft']),
+      card: _rsHex(l['card']), ink: _rsHex(l['ink']), mut: _rsHex(l['mut']), line: _rsHex(l['line']), on: _rsHex(l['on']), hink: _rsHex(l['hink']),
+      layout: _str(l['layout']), serif: l['serif'] == true, photo: _str(l['photo']), head: _str(l['head']), action: _str(l['action']), stat: _str(l['stat']), statLabel: _str(l['statLabel']),
+    ),
 };
 const _rsSlots = ['12:30', '13:30', '14:30', '19:00', '19:30', '20:00', '20:30', '21:00', '21:30'];
 const _rsRoles = {'user': 'Guest', 'waiter': 'Waiter', 'kitchen': 'Kitchen', 'admin': 'Owner'};
@@ -73,14 +81,13 @@ class _Resto extends _Clinic {
 class _RestoState extends _ClinicState {
   bool vegOnly = false, filled = false;
   String get place => (widget as _Resto).place;
-  ({Color accent, Color base, List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line}) get tone => _rsLooks[widget.look] ?? _rsLooks['saffron']!;
+  _RsLook get tone => _rsLooks[widget.look] ?? _rsLooks['saffron']!;
   @override
   ({List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line}) get skin => (hero: tone.hero, soft: tone.soft, card: tone.card, ink: tone.ink, mut: tone.mut, line: tone.line);
-  bool get saffron => widget.look == 'saffron' && color.toARGB32() == tone.accent.toARGB32();
   @override
-  Color get onAccent => saffron ? const Color(0xFF1C1202) : Colors.white;
+  Color get onAccent => color.toARGB32() == tone.accent.toARGB32() ? tone.on : Colors.white;
   @override
-  Color get onHero => widget.look == 'saffron' ? const Color(0xFF1C1202) : Colors.white;
+  Color get onHero => tone.hink;
   @override
   _HxRow get config => _rsViewOf(view) ?? const {};
   @override
@@ -253,6 +260,23 @@ class _RestoState extends _ClinicState {
     final tiles = ((_rsData['tiles'] as Map)[role] ?? (_rsData['tiles'] as Map)['user']) as List;
     final guest = role == 'user';
     final bar = guest ? cartBar() : null;
+    final tileGrid = grid([
+      for (final id in tiles)
+        () {
+          final v = (_rsViewOf('$id') ?? (_rsData['screens'] as Map)['$id']) as Map?;
+          return card(
+            Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+              icon(_str(v?['icon']), 40),
+              const SizedBox(height: 6),
+              Text(_str(v?['title']), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: skin.ink, height: 1.2)),
+            ]),
+            onTap: () => go('$id'),
+            pad: const EdgeInsets.all(3),
+          );
+        }(),
+    ], 4, gap: 8, height: 98);
+    final offerCard = offer == null ? null : card(line(icon('gift'), _str(offer['title']), _str(offer['about'])), onTap: () => go('offers'), edge: color);
+    if (guest && tone.layout.isNotEmpty) return kindHome(dishes, first.isEmpty ? 'there' : first, tileGrid, offerCard, bar);
     return col([
       Row(children: [
         face(me?['name'], 46),
@@ -278,27 +302,207 @@ class _RestoState extends _ClinicState {
               ),
           ]),
         ),
-      grid([
-        for (final id in tiles)
-          () {
-            final v = (_rsViewOf('$id') ?? (_rsData['screens'] as Map)['$id']) as Map?;
-            return card(
-              Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                icon(_str(v?['icon']), 40),
-                const SizedBox(height: 6),
-                Text(_str(v?['title']), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: skin.ink, height: 1.2)),
-              ]),
-              onTap: () => go('$id'),
-              pad: const EdgeInsets.all(3),
-            );
-          }(),
-      ], 4, gap: 8, height: 98),
-      if (offer != null) card(line(icon('gift'), _str(offer['title']), _str(offer['about'])), onTap: () => go('offers'), edge: color),
+      tileGrid,
+      if (offerCard != null) offerCard,
       if (guest && dishes.any((d) => _str(d['tag']).isNotEmpty)) head('Bestsellers'),
       if (guest)
         for (final d in dishes.where((d) => _str(d['tag']).isNotEmpty).take(3)) dishCard(d),
       if (bar != null) bar,
     ]);
+  }
+
+  TextStyle heading(double size, [Color? ink]) => TextStyle(fontFamily: tone.serif ? 'serif' : null, fontSize: size, fontWeight: tone.serif ? FontWeight.w500 : FontWeight.w800, color: ink ?? skin.ink, height: 1.2);
+
+  Widget pic(String src, {double? width, double? height, BorderRadius round = BorderRadius.zero, Widget? child}) => ClipRRect(
+        borderRadius: round,
+        child: Container(
+          width: width ?? double.infinity,
+          height: height,
+          color: skin.soft,
+          child: Stack(fit: StackFit.expand, children: [
+            if (src.isNotEmpty) Image.network(src, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const SizedBox()),
+            if (child != null) child,
+          ]),
+        ),
+      );
+
+  Widget one(String v, TextStyle style) => Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+
+  /// What a guest sees first, laid out for this kind of restaurant. Mirrors KindHome in RestoLeaves.jsx.
+  Widget kindHome(List<_HxRow> dishes, String name, Widget tileGrid, Widget? offerCard, Widget? bar) {
+    final picks = [...dishes.where((d) => _str(d['tag']).isNotEmpty), ...dishes.where((d) => _str(d['tag']).isEmpty)];
+    final hero = 'https://images.unsplash.com/photo-${tone.photo}?auto=format&fit=crop&w=700&q=70';
+    void open(_HxRow d) {
+      _rsDish = _str(d['id']);
+      go('dish');
+    }
+
+    final bold = TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: skin.ink);
+    Widget cta() => button(tone.action, () => go(tone.action == 'Reserve a table' ? 'reserve' : 'menu'));
+    final hello = Row(children: [
+      Expanded(child: col([sub('Hi, $name'), Text(place, style: heading(19))], gap: 0)),
+      SizedBox(width: 44, height: 44, child: card(Icon(Icons.person_outline, size: 20, color: color), onTap: () => go('profile'), pad: EdgeInsets.zero)),
+    ]);
+    Widget thin(_HxRow d) => InkWell(
+          onTap: () => open(d),
+          child: Container(
+            padding: const EdgeInsets.only(bottom: 9),
+            decoration: BoxDecoration(border: Border(bottom: BorderSide(color: skin.line))),
+            child: Row(children: [
+              Expanded(child: col([one(_str(d['title']), bold), sub(_str(d['category']))], gap: 0)),
+              Text(_hxMoney(d['price']), style: heading(16)),
+            ]),
+          ),
+        );
+
+    final List<Widget> body;
+    switch (tone.layout) {
+      case 'photo':
+        body = [
+          pic(hero, height: 230, round: BorderRadius.circular(24), child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: const BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x59000000), Color(0x0D000000), Color(0xCC000000)], stops: [0, 0.4, 1])),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              text('Hi, $name', size: 11.5, ink: Colors.white),
+              Text(place, style: heading(19, Colors.white)),
+              const Spacer(),
+              Text(tone.head, style: heading(23, Colors.white)),
+              const SizedBox(height: 10),
+              cta(),
+            ]),
+          )),
+          tileGrid,
+          if (offerCard != null) offerCard,
+          head('Favourites'),
+          for (final d in picks.take(3))
+            card(
+              Row(children: [
+                pic(_str(d['photo']), width: 52, height: 52, round: BorderRadius.circular(14)),
+                const SizedBox(width: 12),
+                Expanded(child: col([one(_str(d['title']), bold), sub(_str(d['category']))], gap: 0)),
+                Text(_hxMoney(d['price']), style: bold),
+              ]),
+              onTap: () => open(d),
+              pad: const EdgeInsets.all(9),
+            ),
+        ];
+      case 'market':
+        body = [
+          hello,
+          card(sub('Search the menu'), onTap: () => go('menu')),
+          card(
+            SizedBox(
+              height: 150,
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                      Text(tone.head, maxLines: 3, overflow: TextOverflow.ellipsis, style: heading(16)),
+                      cta(),
+                    ]),
+                  ),
+                ),
+                pic(hero, width: 112, height: 150),
+              ]),
+            ),
+            pad: EdgeInsets.zero,
+          ),
+          tileGrid,
+          if (offerCard != null) offerCard,
+          head('From the kitchen'),
+          grid([
+            for (final d in picks.take(4))
+              card(
+                Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  pic(_str(d['photo']), height: 96),
+                  Padding(padding: const EdgeInsets.fromLTRB(10, 8, 10, 8), child: col([one(_str(d['title']), bold), text(_hxMoney(d['price']), size: 12.5, weight: FontWeight.w800, ink: color)], gap: 0)),
+                ]),
+                onTap: () => open(d),
+                pad: EdgeInsets.zero,
+              ),
+          ], 2),
+        ];
+      case 'desk':
+        body = [
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+            decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(26)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              text('Hi, $name', size: 12, ink: onAccent),
+              Text(place, style: heading(19, onAccent)),
+              const SizedBox(height: 16),
+              Text(tone.stat, style: heading(30, onAccent)),
+              text(tone.statLabel, size: 12, ink: onAccent),
+            ]),
+          ),
+          tileGrid,
+          if (offerCard != null) offerCard,
+          Text(tone.head, style: heading(16)),
+          for (final (i, d) in picks.take(4).indexed)
+            InkWell(
+              onTap: () => open(d),
+              child: Row(children: [
+                Container(width: 3, height: 34, decoration: BoxDecoration(color: i == 0 ? color : skin.line, borderRadius: BorderRadius.circular(3))),
+                const SizedBox(width: 10),
+                Expanded(child: col([one(_str(d['title']), bold), sub(_str(d['category']))], gap: 0)),
+                Text(_hxMoney(d['price']), style: bold),
+              ]),
+            ),
+          cta(),
+        ];
+      case 'poster':
+        final shot = picks.where((d) => _str(d['photo']).isNotEmpty).toList();
+        body = [
+          hello,
+          Text(tone.head, style: heading(30)),
+          if (picks.isNotEmpty)
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final d in (shot.isEmpty ? picks : shot).take(4))
+                  Padding(
+                    padding: const EdgeInsets.only(right: 10),
+                    child: InkWell(
+                      onTap: () => open(d),
+                      child: pic(_str(d['photo']), width: 172, height: 196, round: BorderRadius.circular(22), child: Align(
+                        alignment: Alignment.bottomCenter,
+                        child: Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.all(8),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          decoration: BoxDecoration(color: skin.card, borderRadius: BorderRadius.circular(14)),
+                          child: col([one(_str(d['title']), bold), text(_hxMoney(d['price']), size: 12.5, weight: FontWeight.w800, ink: color)], gap: 0),
+                        ),
+                      )),
+                    ),
+                  ),
+              ]),
+            ),
+          tileGrid,
+          if (offerCard != null) offerCard,
+          for (final d in picks.skip(4).take(3)) thin(d),
+          cta(),
+        ];
+      default:
+        body = [
+          Text(place, textAlign: TextAlign.center, style: heading(18)),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: pic(hero, height: 205, round: const BorderRadius.vertical(top: Radius.circular(160), bottom: Radius.circular(12)))),
+          Text(tone.head, textAlign: TextAlign.center, style: heading(21)),
+          Center(child: cta()),
+          tileGrid,
+          if (offerCard != null) offerCard,
+          for (final d in picks.take(4))
+            InkWell(
+              onTap: () => open(d),
+              child: Row(children: [
+                Expanded(child: one(_str(d['title']), bold)),
+                Text(_hxMoney(d['price']), style: bold),
+              ]),
+            ),
+        ];
+    }
+    return col([...body, if (bar != null) bar], gap: 12);
   }
 
   Widget menu() {
