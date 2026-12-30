@@ -15,6 +15,7 @@
 
 import { COACHING_VIEWS } from './coachingViews.js';
 import { SALON_SCREENS, SALON_VIEWS } from './salonViews.js';
+import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
 import { COUNTRIES, CURRENCIES } from './countries.js';
 import { ICON_NAMES } from './icons.js';
 
@@ -63,6 +64,8 @@ const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['tim
 const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
 const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], ['emerald', 'Emerald'], ['midnight', 'Midnight gold']], default: 'aurora', label: 'Design' });
 const PREVIEW_AS = () => ({ type: 'select', options: [['user', 'Student'], ['teacher', 'Teacher'], ['parent', 'Parent'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const CLINIC_LOOK = () => ({ type: 'select', options: [['care', 'Care blue'], ['calm', 'Calm teal'], ['night', 'Night']], default: 'care', label: 'Design' });
+const CLINIC_AS = () => ({ type: 'select', options: [['user', 'Patient'], ['doctor', 'Doctor'], ['reception', 'Reception'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const SALON_LOOK = () => ({ type: 'select', options: [['rose', 'Rose luxe'], ['noir', 'Black gold'], ['sage', 'Sage spa']], default: 'rose', label: 'Design' });
 const SALON_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['stylist', 'Stylist'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const MONEY_LOOK = () => ({ type: 'select', options: [['vault', 'Vault'], ['passbook', 'Passbook'], ['rings', 'Rings'], ['blocks', 'Blocks']], default: 'vault', label: 'Design' });
@@ -1837,6 +1840,9 @@ export const COMPONENTS = {
   fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), color: COLOR() } },
   fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), color: COLOR() } },
 
+  /* ---- Clinic: these work with the fixed clinic backend (clinicBackend.js) ---- */
+  hxhome: { group: 'clinic', label: 'Clinic home', fields: { look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
+  hxview: { group: 'clinic', label: 'Clinic screen', fields: { view: { type: 'select', options: [...Object.entries({ ...CLINIC_SCREENS, book: { title: 'Book a visit' }, write: { title: 'Prescription' }, ...CLINIC_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'doctors', label: 'Screen' }, look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
   /* ---- Salon and spa: these work with the fixed salon backend (salonBackend.js) ---- */
   sxhome: { group: 'salon', label: 'Salon home', fields: { look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
   sxview: { group: 'salon', label: 'Salon screen', fields: { view: { type: 'select', options: [...Object.entries({ ...SALON_SCREENS, book: { title: 'Book a visit' }, ...SALON_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'services', label: 'Screen' }, look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
@@ -3039,7 +3045,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
