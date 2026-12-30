@@ -26,9 +26,10 @@ dependencies:
   flutter_local_notifications: ^23.0.4 # feature:notifications
   timezone: ^0.11.0 # feature:notifications
   pdfx: ^2.11.1 # feature:pdf
-  file_picker: ^13.6.3 # feature:files
+  file_picker: ^13.6.3 # feature:files,loopaudio
   record: ^6.2.0 # feature:audiorecord
-  path_provider: ^2.1.5 # feature:audiorecord
+  path_provider: ^2.1.5 # feature:audiorecord,loopaudio
+  flutter_soloud: ^5.6.1 # feature:loopaudio
   google_mlkit_document_scanner: ^0.7.2 # feature:docscan
   local_auth: ^3.0.4 # feature:biometric
   flutter_blue_plus: ^2.3.15 # feature:bluetooth

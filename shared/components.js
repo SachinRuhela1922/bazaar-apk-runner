@@ -1878,6 +1878,11 @@ export const COMPONENTS = {
   cxview: { group: 'coaching', label: 'Coaching screen', fields: { view: { type: 'select', options: [...Object.entries(COACHING_VIEWS).map(([id, v]) => [id, v.title]), ['mark', 'Take attendance'], ['take', 'Take a test'], ['profile', 'Profile']], default: 'notices', label: 'Shows' }, look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
 
   /* ---- Money manager: these work with the fixed money backend (moneyBackend.js) ---- */
+  /* ---- Loop player: the whole app in one block; audio stays on the phone ---- */
+  looppad: { group: 'loop', label: 'Loop player', feature: 'loopaudio', fields: {
+    title: { type: 'text', max: 30, default: 'Loop Master', label: 'App name' },
+    look: { type: 'select', options: [['neon', 'Neon'], ['amber', 'Amber'], ['mint', 'Mint'], ['crimson', 'Stage red'], ['royal', 'Black gold'], ['wave', 'Ocean'], ['candy', 'Candy'], ['matrix', 'Matrix']], default: 'neon', label: 'Design' },
+  } },
   mnbalance: { group: 'money', label: 'Money balance', fields: { header: { type: 'bool', default: false, label: 'Home header of this kind' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
   mnquick: { group: 'money', label: 'Money quick actions', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
   mnaccount: { group: 'money', label: 'Money account', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
@@ -3073,7 +3078,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['gym', 'Gym'], ['resto', 'Restaurant'], ['hotel', 'Hotel'], ['property', 'Property'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['loop', 'Loop Player'], ['clinic', 'Clinic'], ['gym', 'Gym'], ['resto', 'Restaurant'], ['hotel', 'Hotel'], ['property', 'Property'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 

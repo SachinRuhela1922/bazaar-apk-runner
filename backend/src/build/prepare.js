@@ -142,14 +142,15 @@ export const FEATURES = {
   contacts: { perms: ['android.permission.READ_CONTACTS'] },
   qrgen: { perms: [] },
   deeplink: { perms: [] },
+  loopaudio: { perms: [] },
 };
 
 /** Keeps only the used features: stubs replace the others' code, and their packages leave pubspec.yaml. */
 export function applyFeatures(appDir, used, { schemes = [] } = {}) {
   const pub = path.join(appDir, 'pubspec.yaml');
   const lines = fs.readFileSync(pub, 'utf8').split('\n').filter((l) => {
-    const m = /#\s*feature:(\w+)/.exec(l);
-    return !m || used.has(m[1]);
+    const m = /#\s*feature:([\w,]+)/.exec(l); // "a,b": kept when any of them is used
+    return !m || m[1].split(',').some((f) => used.has(f));
   });
   fs.writeFileSync(pub, lines.join('\n'));
   for (const f of Object.keys(FEATURES)) {
