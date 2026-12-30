@@ -2,6 +2,7 @@
 // Usage: node runner/build.mjs <payload-url> <token> <out-dir>
 // The editor serves the app's data (screens, images, backend address) at <payload-url>?token=<token> once.
 import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { overlayProject } from '../backend/src/build/prepare.js';
@@ -24,6 +25,8 @@ if (url.startsWith('file:')) {
   if (!res.ok) throw new Error(`Could not fetch the app data (HTTP ${res.status})`);
   payload = await res.json();
 }
+// On GitHub everything left behind is public, so an app is never built there without the key that seals it.
+if (process.env.GITHUB_ACTIONS && !payload.seal && !url.startsWith('file:')) throw new Error('The editor server has to be updated first');
 const { project, archs, split, format = 'apk', signing } = payload;
 
 if (!PKG.test(project.packageName)) throw new Error('Invalid package name');
@@ -47,7 +50,7 @@ await run('flutter', ['create', '--platforms', 'android', '--org', org, '--proje
 overlayProject(appDir, { ...project, signing }, {
   uploads: (payload.uploads || []).map((u) => ({ id: u.id, mime: u.mime, data: Buffer.from(u.data, 'base64') })),
   api: payload.api || null,
-  log: (l) => console.log(l),
+  log: () => {}, // this log is public: nothing about the app or its backend goes in it
 });
 await run('flutter', ['pub', 'get'], appDir);
 
@@ -75,4 +78,14 @@ try {
   fs.rmSync(path.join(appDir, 'android/key.properties'), { force: true });
 }
 await publish(outDir, payload);
+// Anyone can download a public repo's artifacts, so only the editor, which made the key, can open these.
+if (payload.seal) {
+  for (const name of fs.readdirSync(outDir)) {
+    const file = path.join(outDir, name);
+    const iv = crypto.randomBytes(12);
+    const c = crypto.createCipheriv('aes-256-gcm', Buffer.from(payload.seal, 'base64'), iv);
+    const body = Buffer.concat([c.update(fs.readFileSync(file)), c.final()]);
+    fs.writeFileSync(file, Buffer.concat([Buffer.from('SEAL1'), iv, c.getAuthTag(), body]));
+  }
+}
 console.log('Done:', fs.readdirSync(outDir).join(', '));

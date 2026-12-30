@@ -31,10 +31,12 @@ jobs:
           yes | flutter doctor --android-licenses >/dev/null || true
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" || true
       - name: Build
-        env:
-          PAYLOAD_URL: ${{ inputs.payload_url }}
-          PAYLOAD_TOKEN: ${{ inputs.token }}
-        run: node runner/build.mjs "$PAYLOAD_URL" "$PAYLOAD_TOKEN" out
+        # Read from the event file, not `env:`, so the address and token are not printed in the public log.
+        run: |
+          PAYLOAD_URL=$(jq -r .inputs.payload_url "$GITHUB_EVENT_PATH")
+          PAYLOAD_TOKEN=$(jq -r .inputs.token "$GITHUB_EVENT_PATH")
+          echo "::add-mask::$PAYLOAD_TOKEN"
+          node runner/build.mjs "$PAYLOAD_URL" "$PAYLOAD_TOKEN" out
       - uses: actions/upload-artifact@v4
         with:
           name: apk-${{ inputs.job_id }}
