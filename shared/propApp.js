@@ -16,6 +16,7 @@ export const PROP_LOOKS = [
 /** True when someone asks for an app about property: buying, selling or renting out places. */
 export function isPropPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
+  if (/\b(car|bike|scooter|scooty|gaadi|vehicle|two wheeler)s? (on )?(rent|rental)s?\b|\brent a (car|bike|scooter)\b/.test(s)) return false;
   if (/\b(shop|store|game|food|restaurant|hotel|salon|clinic|gym|coaching|school|social media|chat app|expense|budget|khata|app builder)\b/.test(s)) return false;
   return /\b(property|properties|real ?estate|realty|realtor|brokerage|plots? (app|selling|sale|booking|colony)|plotting|land (dealer|sale)|zameen|makaan|builder (project|floor|app)|builders? (ke|ki|ka) |township|housing project|commercial space|office space|pg (app|finder|room)|(flats?|rooms?|houses?) (on |for )?rent|rent(al)? (app|flats?|rooms?|house)|kiraya|kiraye)\b/.test(s)
     || /(प्रॉपर्टी|मकान|प्लॉट|किराया).{0,30}(ऐप|एप)/.test(s);

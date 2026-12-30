@@ -11,12 +11,15 @@ export const COACHING_LOOKS = [
 ];
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#EA580C', black: '#111827', teal: '#0F766E' };
 
+const PORTAL = /\b(student|teacher) portal\b|\bhome ?work (manager|app|tracker)\b|\bschool management\b/i;
+
 /** True when someone asks for an app to run a school, coaching or tuition. */
 export function isCoachingPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   // "college community app" is a social app, not a class or a gym.
   if (/\bcommunity\b(?! (college|hall|cent(er|re)))|\bsocial (media|network|app)\b/.test(s)) return false;
   if (/\b(shop|store|food|delivery|game|chat app|social)\b/.test(s)) return false;
+  if (PORTAL.test(s)) return true;
   if (/\b(computer (institute|class(es)?)|(music|dance) (class(es)?|academy|school)|tuition|coaching)\b/.test(s)) return true;
   return /\b(coaching|tuition|school|institute|academy|college)\b.{0,40}\b(app|management|erp|system)\b/.test(s)
     || /\b(app|management|erp)\b.{0,40}\b(coaching|tuition|school|institute|academy|coaching class(es)?)\b/.test(s)
@@ -31,7 +34,8 @@ export function readCoachingPrompt(prompt) {
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   const look = kindIn('coaching', low) || (COACHING_LOOKS.find((l) => new RegExp(`\\b${l.id}\\b`).test(low))?.id
     || (/\b(school|play ?school|kids)\b/.test(low) ? 'emerald' : /\b(premium|gold|jee|neet|upsc)\b/.test(low) ? 'midnight' : 'aurora'));
-  return { name: named?.[1].trim() || '', color: COLOURS[colour] || COACHING_LOOKS.find((l) => l.id === look).color, look };
+  const portal = PORTAL.exec(low)?.[0].replace(/\b\w/g, (x) => x.toUpperCase());
+  return { name: named?.[1].trim() || portal || '', color: COLOURS[colour] || COACHING_LOOKS.find((l) => l.id === look).color, look };
 }
 
 export function buildCoachingApp({ name = 'My Academy', color, look: design = 'aurora' } = {}) {

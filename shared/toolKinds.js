@@ -1,0 +1,112 @@
+// Productivity and utility apps: 25 apps, each in 5 designs. Everything is saved on the phone: no login, no backend.
+// Read by the builder (toolApp.js), the web preview (ToolLeaves.jsx) and the phone app (scripts/tool-dart.mjs).
+
+/** The five designs. Each one has its own header, list row and button shape, not only its own colours. */
+export const TOOL_DESIGNS = [
+  { id: 'aurora', label: 'Aurora', hero: 'gradient', list: 'card', radius: 22, btn: 99, serif: false, dark: false, surface: '#F5F6FB', card: '#FFFFFF', ink: '#111827', mut: '#6B7280', line: '#E8EAF2' },
+  { id: 'mono', label: 'Mono', hero: 'type', list: 'line', radius: 6, btn: 4, serif: false, dark: false, surface: '#FFFFFF', card: '#FFFFFF', ink: '#0A0A0A', mut: '#737373', line: '#E5E5E5' },
+  { id: 'midnight', label: 'Midnight', hero: 'ring', list: 'glow', radius: 18, btn: 14, serif: false, dark: true, surface: '#0C0D14', card: '#161826', ink: '#F4F4F8', mut: '#9094AB', line: '#282C42' },
+  { id: 'paper', label: 'Paper', hero: 'stripe', list: 'stripe', radius: 10, btn: 8, serif: true, dark: false, surface: '#FAF6EE', card: '#FFFDF8', ink: '#2B2620', mut: '#857B6C', line: '#EADFCB' },
+  { id: 'pop', label: 'Pop', hero: 'block', list: 'hard', radius: 16, btn: 12, serif: false, dark: false, surface: '#FFF6DF', card: '#FFFFFF', ink: '#111111', mut: '#5A554C', line: '#111111' },
+];
+
+const f = (key, label, type = 'text', options) => ({ key, label, type, ...(options ? { options } : {}) });
+const s = (label, op, a = '', b = '') => ({ label, op, a, b });
+const app = (more) => ({ engine: 'list', noun: 'item', fields: [], act: '', actField: '', filter: '', calc: '', money: '', progress: [], stats: [], chart: '', search: false, days: false, sample: [], ...more });
+const PRIORITY = ['High', 'Medium', 'Low'];
+
+export const TOOL_KINDS = [
+  app({ id: 'tasks', label: 'Daily Task Manager', name: 'TaskFlow', color: '#4F46E5', icon: 'check', design: 'aurora', words: 'daily tasks?|task (manager|tracker|app)', noun: 'task',
+    fields: [f('title', 'Task'), f('date', 'Due date', 'date'), f('priority', 'Priority', 'choice', PRIORITY), f('note', 'Note', 'long')], act: 'check', filter: 'priority',
+    stats: [s('Pending', 'open'), s('Due today', 'today'), s('Done', 'done')], chart: 'priority',
+    sample: [{ title: 'Send the client proposal', date: 0, priority: 'High' }, { title: 'Pay electricity bill', date: 1, priority: 'Medium' }, { title: 'Call the plumber', date: 2, priority: 'Low' }, { title: 'Morning workout', date: 0, priority: 'Medium', done: true }] }),
+  app({ id: 'todo', label: 'To-Do List', name: 'Ticklist', color: '#0D9488', icon: 'check', design: 'mono', words: 'to ?-?do( list)?',
+    fields: [f('title', 'What to do?'), f('list', 'List', 'choice', ['Personal', 'Work', 'Home'])], act: 'check', filter: 'list',
+    stats: [s('Left', 'open'), s('Done', 'done'), s('Total', 'count')], chart: 'list',
+    sample: [{ title: 'Buy groceries', list: 'Home' }, { title: 'Reply to emails', list: 'Work' }, { title: 'Book train tickets', list: 'Personal' }, { title: 'Water the plants', list: 'Home', done: true }] }),
+  app({ id: 'notes', label: 'Notes App', name: 'Notely', color: '#D97706', icon: 'note', design: 'paper', words: 'notes?( app| taking)|notepad', noun: 'note', search: true,
+    fields: [f('title', 'Title'), f('note', 'Write here', 'long'), f('tag', 'Tag', 'choice', ['Ideas', 'Work', 'Personal'])], filter: 'tag',
+    stats: [s('Notes', 'count'), s('This month', 'month')], chart: 'tag',
+    sample: [{ title: 'App idea', note: 'A planner that fits on one screen.', tag: 'Ideas', date: 0 }, { title: 'Meeting points', note: 'Budget, timeline, who does what.', tag: 'Work', date: -1 }, { title: 'Books to read', note: 'Atomic Habits, Deep Work.', tag: 'Personal', date: -2 }] }),
+  app({ id: 'habits', label: 'Habit Tracker', name: 'Streaks', color: '#16A34A', icon: 'flame', design: 'midnight', words: 'habits?( tracker)?', noun: 'habit',
+    fields: [f('title', 'Habit'), f('note', 'Why it matters', 'long')], act: 'streak',
+    stats: [s('Done today', 'markedToday'), s('Habits', 'count'), s('Best streak', 'bestStreak')],
+    sample: [{ title: 'Drink 3 litres of water', marks: [0, -1, -2, -3] }, { title: 'Read 10 pages', marks: [-1, -2] }, { title: 'Walk 30 minutes', marks: [0, -2, -3, -4] }] }),
+  app({ id: 'planner', label: 'Daily Planner', name: 'DayPlan', color: '#7C3AED', icon: 'cal', design: 'aurora', words: '(daily |day )?planner', noun: 'plan', days: true,
+    fields: [f('title', 'Plan'), f('date', 'Date', 'date'), f('time', 'Time', 'time'), f('note', 'Note', 'long')], act: 'check',
+    stats: [s('Today', 'today'), s('Open', 'open'), s('Done', 'done')],
+    sample: [{ title: 'Yoga', date: 0, time: '07:00' }, { title: 'Team meeting', date: 0, time: '11:00' }, { title: 'Lunch with family', date: 0, time: '13:30' }, { title: 'Study one chapter', date: 1, time: '18:00' }] }),
+  app({ id: 'expense', label: 'Expense Tracker', name: 'Spendwise', color: '#DC2626', icon: 'wallet', design: 'midnight', words: 'expenses?( tracker| manager)?|kharch[ae]', noun: 'expense', money: 'amount',
+    fields: [f('title', 'Spent on'), f('amount', 'Amount', 'money'), f('category', 'Category', 'choice', ['Food', 'Travel', 'Bills', 'Shopping', 'Health', 'Other']), f('date', 'Date', 'date')], filter: 'category',
+    stats: [s('This month', 'sumMonth'), s('Today', 'sumToday'), s('Entries', 'count')], chart: 'category',
+    sample: [{ title: 'Groceries', amount: 1240, category: 'Food', date: 0 }, { title: 'Petrol', amount: 800, category: 'Travel', date: -1 }, { title: 'Internet bill', amount: 699, category: 'Bills', date: -2 }, { title: 'Medicines', amount: 350, category: 'Health', date: -3 }] }),
+  app({ id: 'budget', label: 'Budget Planner', name: 'BudgetBee', color: '#CA8A04', icon: 'pie', design: 'pop', words: 'budget( planner| app| tracker)?', noun: 'budget', money: 'limit', act: 'add', actField: 'spent', progress: ['spent', 'limit'],
+    fields: [f('title', 'Category'), f('limit', 'Monthly limit', 'money'), f('spent', 'Spent so far', 'money')],
+    stats: [s('Budget', 'sum', 'limit'), s('Spent', 'sum', 'spent'), s('Left', 'left', 'limit', 'spent')], chart: 'title',
+    sample: [{ title: 'Food', limit: 8000, spent: 5200 }, { title: 'Travel', limit: 3000, spent: 2900 }, { title: 'Shopping', limit: 5000, spent: 1500 }] }),
+  app({ id: 'invoice', label: 'Invoice Generator', name: 'BillCraft', color: '#2563EB', icon: 'doc', design: 'mono', words: 'invoice( generator| maker| app)?', noun: 'invoice', calc: 'invoice', money: 'total', act: 'stage', actField: 'status', search: true,
+    fields: [f('title', 'Client name'), f('phone', 'Client mobile', 'phone'), f('item', 'Item or service'), f('qty', 'Quantity', 'number'), f('rate', 'Rate', 'money'), f('gst', 'GST %', 'number'), f('date', 'Date', 'date'), f('status', 'Status', 'choice', ['Unpaid', 'Paid'])], filter: 'status',
+    stats: [s('Unpaid', 'sumWhere', 'status', 'Unpaid'), s('Paid', 'sumWhere', 'status', 'Paid'), s('Invoices', 'count')], chart: 'status',
+    sample: [{ title: 'Sharma Traders', item: 'Website design', qty: 1, rate: 15000, gst: 18, date: 0, status: 'Unpaid' }, { title: 'Kapoor Studio', item: 'Logo', qty: 1, rate: 4000, gst: 18, date: -4, status: 'Paid' }] }),
+  app({ id: 'attendance', label: 'Attendance Tracker', name: 'Present', color: '#0891B2', icon: 'users', design: 'aurora', words: 'attendance( tracker| app| register)?|haziri|hajri', noun: 'person', act: 'attend', search: true,
+    fields: [f('title', 'Name'), f('group', 'Class or team'), f('phone', 'Mobile', 'phone')],
+    stats: [s('Present today', 'attend', 'P'), s('Absent', 'attend', 'A'), s('People', 'count')],
+    sample: [{ title: 'Aarav Singh', group: 'Morning', att: { 0: 'P', '-1': 'P' } }, { title: 'Diya Mehta', group: 'Morning', att: { 0: 'A', '-1': 'P' } }, { title: 'Kabir Khan', group: 'Evening', att: { '-1': 'P' } }] }),
+  app({ id: 'employees', label: 'Employee Management', name: 'TeamDesk', color: '#9333EA', icon: 'users', design: 'paper', words: 'employees?( management| manager| app)?|staff (management|register)', noun: 'employee', money: 'salary', search: true,
+    fields: [f('title', 'Name'), f('role', 'Job'), f('department', 'Department', 'choice', ['Sales', 'Operations', 'Accounts', 'Support']), f('phone', 'Mobile', 'phone'), f('salary', 'Monthly salary', 'money'), f('date', 'Joined on', 'date')], filter: 'department',
+    stats: [s('Team', 'count'), s('Payroll', 'sum', 'salary'), s('Joined this month', 'month')], chart: 'department',
+    sample: [{ title: 'Neha Verma', role: 'Sales lead', department: 'Sales', phone: '98xxxxxx11', salary: 42000, date: -200 }, { title: 'Rohit Kumar', role: 'Accountant', department: 'Accounts', salary: 35000, date: -90 }, { title: 'Imran Ali', role: 'Support', department: 'Support', salary: 28000, date: -10 }] }),
+  app({ id: 'inventory', label: 'Inventory Management', name: 'StockRoom', color: '#B45309', icon: 'box', design: 'pop', words: 'inventory( management| manager| app)?|stock (management|manager|register)', noun: 'item', calc: 'qtyprice', money: 'total', act: 'step', actField: 'qty', search: true,
+    fields: [f('title', 'Item name'), f('qty', 'In stock', 'number'), f('price', 'Price each', 'money'), f('min', 'Warn below', 'number'), f('category', 'Category')],
+    stats: [s('Items', 'count'), s('Stock value', 'sumTotal'), s('Low stock', 'low', 'qty', 'min')], chart: 'category',
+    sample: [{ title: 'LED bulb 9W', qty: 42, price: 90, min: 10, category: 'Lighting' }, { title: 'Switch board', qty: 6, price: 240, min: 8, category: 'Electrical' }, { title: 'Wire roll', qty: 15, price: 1200, min: 5, category: 'Electrical' }] }),
+  app({ id: 'billing', engine: 'pos', label: 'Billing & POS', name: 'QuickBill', color: '#059669', icon: 'receipt', design: 'midnight', words: 'billing( and| &)?( pos)?( app| software)?|pos (app|system)|point of sale', noun: 'product', money: 'price', search: true,
+    fields: [f('title', 'Product name'), f('price', 'Price', 'money')],
+    stats: [s('Sales today', 'sumToday'), s('Bills today', 'today'), s('This month', 'sumMonth')],
+    sample: [{ title: 'Tea', price: 15 }, { title: 'Coffee', price: 30 }, { title: 'Sandwich', price: 60 }, { title: 'Samosa', price: 20 }, { title: 'Cold drink', price: 40 }, { title: 'Biscuits', price: 25 }] }),
+  app({ id: 'crm', label: 'Customer Management (CRM)', name: 'ClientBook', color: '#E11D48', icon: 'users', design: 'aurora', words: 'crm|customer (management|relationship|manager)|leads? (manager|tracker)', noun: 'customer', money: 'value', act: 'stage', actField: 'stage', search: true,
+    fields: [f('title', 'Name'), f('phone', 'Mobile', 'phone'), f('value', 'Deal value', 'money'), f('stage', 'Stage', 'choice', ['Lead', 'Contacted', 'Proposal', 'Won', 'Lost']), f('date', 'Follow up on', 'date'), f('note', 'Note', 'long')], filter: 'stage',
+    stats: [s('Pipeline', 'sum', 'value'), s('Won', 'sumWhere', 'stage', 'Won'), s('Follow up today', 'today')], chart: 'stage',
+    sample: [{ title: 'Anita Rao', phone: '98xxxxxx21', value: 25000, stage: 'Proposal', date: 0 }, { title: 'Vikram Shah', value: 60000, stage: 'Lead', date: 2 }, { title: 'Meera Nair', value: 18000, stage: 'Won', date: -3 }] }),
+  app({ id: 'projects', label: 'Project Management', name: 'Milestone', color: '#1D4ED8', icon: 'board', design: 'mono', words: 'project (management|manager|tracker)', noun: 'project', act: 'stage', actField: 'status', search: true,
+    fields: [f('title', 'Project'), f('owner', 'Who leads it'), f('date', 'Deadline', 'date'), f('status', 'Status', 'choice', ['To do', 'Doing', 'Review', 'Done']), f('note', 'Details', 'long')], filter: 'status',
+    stats: [s('Doing', 'where', 'status', 'Doing'), s('In review', 'where', 'status', 'Review'), s('Done', 'where', 'status', 'Done')], chart: 'status',
+    sample: [{ title: 'Website revamp', owner: 'Neha', date: 12, status: 'Doing' }, { title: 'Festive campaign', owner: 'Arjun', date: 5, status: 'Review' }, { title: 'Office move', owner: 'Riya', date: 30, status: 'To do' }] }),
+  app({ id: 'password', engine: 'password', label: 'Password Generator', name: 'KeyForge', color: '#0F766E', icon: 'lock', design: 'midnight', words: 'password (generator|maker|app)' }),
+  app({ id: 'qr', engine: 'qr', label: 'QR Code Generator', name: 'QR Studio', color: '#6D28D9', icon: 'qr', design: 'aurora', words: 'qr( code)?( generator| maker| app)' }),
+  app({ id: 'calculator', engine: 'calc', label: 'Calculator', name: 'Calc', color: '#EA580C', icon: 'calc', design: 'midnight', words: 'calculator' }),
+  app({ id: 'converter', engine: 'convert', label: 'Unit Converter', name: 'Convertly', color: '#0284C7', icon: 'swap', design: 'mono', words: '(unit )?convert(er|or)' }),
+  app({ id: 'countdown', label: 'Countdown Timer', name: 'DaysLeft', color: '#DB2777', icon: 'clock', design: 'pop', words: 'count ?down( timer| app)?', noun: 'event', act: 'countdown',
+    fields: [f('title', 'What are you waiting for?'), f('date', 'Date', 'date')],
+    stats: [s('Events', 'count'), s('Today', 'today')],
+    sample: [{ title: 'Goa trip', date: 18 }, { title: 'Exam day', date: 42 }, { title: "Mum's birthday", date: 6 }] }),
+  app({ id: 'pomodoro', engine: 'pomodoro', label: 'Pomodoro Timer', name: 'FocusLoop', color: '#E11D48', icon: 'clock', design: 'paper', words: 'pomodoro( timer)?|focus timer' }),
+  app({ id: 'diary', label: 'Personal Diary', name: 'Dear Diary', color: '#A16207', icon: 'book', design: 'paper', words: '(personal )?diary|journal', noun: 'entry', search: true,
+    fields: [f('title', 'Title'), f('date', 'Date', 'date'), f('mood', 'Mood', 'choice', ['Great', 'Good', 'Okay', 'Low']), f('note', 'Dear diary', 'long')], filter: 'mood',
+    stats: [s('Entries', 'count'), s('This month', 'month'), s('Great days', 'where', 'mood', 'Great')], chart: 'mood',
+    sample: [{ title: 'A calm Sunday', date: 0, mood: 'Great', note: 'Slept well, cooked with family.' }, { title: 'Busy at work', date: -1, mood: 'Okay', note: 'Long meetings, but finished the report.' }] }),
+  app({ id: 'shopping', label: 'Shopping List', name: 'BasketList', color: '#65A30D', icon: 'cart', design: 'pop', words: '(shopping|grocery) list', money: 'total', calc: 'qtyprice', act: 'check',
+    fields: [f('title', 'Item'), f('qty', 'Quantity', 'number'), f('price', 'Price each (optional)', 'money'), f('aisle', 'Where', 'choice', ['Grocery', 'Vegetables', 'Home', 'Other'])], filter: 'aisle',
+    stats: [s('To buy', 'open'), s('In basket', 'done'), s('Estimated', 'sumTotal')], chart: 'aisle',
+    sample: [{ title: 'Milk', qty: 2, price: 30, aisle: 'Grocery' }, { title: 'Tomatoes', qty: 1, price: 40, aisle: 'Vegetables' }, { title: 'Detergent', qty: 1, price: 220, aisle: 'Home' }, { title: 'Bread', qty: 1, price: 45, aisle: 'Grocery', done: true }] }),
+  app({ id: 'goals', label: 'Goal Tracker', name: 'Summit', color: '#C026D3', icon: 'flag', design: 'aurora', words: 'goals?( tracker| app)', noun: 'goal', act: 'add', actField: 'done_so_far', progress: ['done_so_far', 'target'],
+    fields: [f('title', 'Goal'), f('target', 'Target number', 'number'), f('done_so_far', 'Done so far', 'number'), f('unit', 'Unit (books, km, ₹)'), f('date', 'Deadline', 'date')],
+    stats: [s('Goals', 'count'), s('Reached', 'reached', 'done_so_far', 'target')],
+    sample: [{ title: 'Read 12 books', target: 12, done_so_far: 7, unit: 'books', date: 90 }, { title: 'Run 100 km', target: 100, done_so_far: 36, unit: 'km', date: 45 }, { title: 'Save for a laptop', target: 60000, done_so_far: 60000, unit: '₹', date: 10 }] }),
+  app({ id: 'emi', engine: 'emi', label: 'EMI Calculator', name: 'EMI Easy', color: '#1E40AF', icon: 'calc', design: 'aurora', words: 'emi( calculator)?|loan calculator' }),
+  app({ id: 'resume', engine: 'resume', label: 'Resume Builder', name: 'CVCraft', color: '#334155', icon: 'doc', design: 'mono', words: 'resume( builder| maker| app)?|cv (builder|maker)|biodata maker',
+    fields: [f('title', 'Full name'), f('role', 'Job title'), f('phone', 'Mobile', 'phone'), f('email', 'Email'), f('city', 'City'), f('summary', 'About you', 'long'), f('experience', 'Experience (one per line)', 'long'), f('education', 'Education (one per line)', 'long'), f('skills', 'Skills (comma separated)', 'long')],
+    sample: [{ title: 'Priya Sharma', role: 'Marketing Executive', phone: '98xxxxxx10', email: 'priya@example.com', city: 'Delhi', summary: 'Three years of running campaigns that bring real customers.', experience: 'Marketing Executive, Bright Media, 2024 to now\nIntern, Studio Nine, 2023', education: 'BBA, Delhi University, 2023', skills: 'SEO, Social media, Writing, Excel' }] }),
+];
+
+/** Units of the converter: how much of the base unit one of them is. Temperature is worked out separately. */
+export const UNITS = {
+  Length: { Metre: 1, Kilometre: 1000, Centimetre: 0.01, Foot: 0.3048, Inch: 0.0254, Mile: 1609.344 },
+  Weight: { Kilogram: 1, Gram: 0.001, Pound: 0.45359237, Ounce: 0.028349523, Quintal: 100, Tonne: 1000 },
+  Area: { 'Square metre': 1, 'Square foot': 0.09290304, 'Gaj (sq yard)': 0.83612736, Acre: 4046.8564224, Hectare: 10000 },
+  Volume: { Litre: 1, Millilitre: 0.001, Gallon: 3.785411784, Cup: 0.24 },
+  Temperature: { Celsius: 1, Fahrenheit: 1, Kelvin: 1 },
+};
+
+export const toolKindOf = (id) => TOOL_KINDS.find((k) => k.id === id) || TOOL_KINDS[0];
+export const toolDesignOf = (id) => TOOL_DESIGNS.find((d) => d.id === id) || TOOL_DESIGNS[0];

@@ -1,0 +1,1336 @@
+// Productivity and utility apps. Saved on this phone only. Mirrors web/src/ToolLeaves.jsx.
+part of 'leaves.dart';
+
+typedef _TlRow = Map<String, dynamic>;
+
+const _tlRed = Color(0xFFDC2626);
+const _tlIcons = <String, IconData>{
+  'cap': Icons.school_outlined,
+  'glasses': Icons.auto_stories_outlined,
+  'library': Icons.local_library_outlined,
+  'target': Icons.track_changes,
+  'globe': Icons.public,
+  'news': Icons.newspaper,
+  'code': Icons.code,
+  'star': Icons.star_border,
+  'chat': Icons.chat_bubble_outline,
+  'spell': Icons.spellcheck,
+  'cards': Icons.style_outlined,
+  'clip': Icons.assignment_turned_in_outlined,
+  'bolt': Icons.bolt,
+  'check': Icons.check_circle_outline,
+  'note': Icons.sticky_note_2_outlined,
+  'flame': Icons.local_fire_department_outlined,
+  'cal': Icons.event_outlined,
+  'wallet': Icons.account_balance_wallet_outlined,
+  'pie': Icons.pie_chart_outline,
+  'doc': Icons.description_outlined,
+  'users': Icons.groups_outlined,
+  'box': Icons.inventory_2_outlined,
+  'receipt': Icons.receipt_long_outlined,
+  'board': Icons.view_kanban_outlined,
+  'lock': Icons.lock_outline,
+  'qr': Icons.qr_code_2,
+  'calc': Icons.calculate_outlined,
+  'swap': Icons.swap_horiz,
+  'clock': Icons.schedule,
+  'book': Icons.menu_book_outlined,
+  'cart': Icons.shopping_cart_outlined,
+  'flag': Icons.flag_outlined,
+};
+
+final Map<String, dynamic> _tlAll = (jsonDecode(_tlConfig) as Map).cast<String, dynamic>();
+_TlRow _tlPick(String list, String id) {
+  final all = [for (final k in _tlAll[list] as List) (k as Map).cast<String, dynamic>()];
+  return all.firstWhere((k) => k['id'] == id, orElse: () => all.first);
+}
+
+Widget? _toolLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
+  if (type != 'tlhome' && type != 'tlview') return null;
+  final kind = _tlPick('kinds', _s(p, 'look', 'tasks'));
+  final design = _tlPick('designs', _s(p, 'design', 'aurora'));
+  final stats = type == 'tlview';
+  return _Tool(key: ValueKey('tl $stats ${kind['id']} ${design['id']}'), env: env, kind: kind, design: design, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''), stats: stats);
+}
+
+String _tlDay([int offset = 0]) {
+  final n = DateTime.now();
+  final d = DateTime(n.year, n.month, n.day + offset);
+  return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+}
+
+int _tlUntil(Object? day) {
+  final d = DateTime.tryParse(_str(day));
+  final n = DateTime.now();
+  return d == null ? 0 : DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(n.year, n.month, n.day)).inDays;
+}
+
+const _tlWeek = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const _tlMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+String _tlNice(Object? day) {
+  final d = DateTime.tryParse(_str(day));
+  return d == null ? '' : '${d.day} ${_tlMonths[d.month - 1]}';
+}
+
+String _tlTrim(double v) {
+  if (!v.isFinite) return '';
+  final r = (v * 1e6).roundToDouble() / 1e6;
+  return r == r.roundToDouble() && r.abs() < 1e15 ? r.round().toString() : r.toString();
+}
+
+/// ₹1,80,000: the Indian way of grouping.
+String _tlMoney(Object? n) {
+  final whole = _n(n).round();
+  var s = whole.abs().toString();
+  if (s.length > 3) {
+    var out = s.substring(s.length - 3);
+    s = s.substring(0, s.length - 3);
+    while (s.length > 2) {
+      out = '${s.substring(s.length - 2)},$out';
+      s = s.substring(0, s.length - 2);
+    }
+    s = '$s,$out';
+  }
+  return '${whole < 0 ? '-' : ''}₹$s';
+}
+
+/// Sum with × and ÷ first. Returns '' when it cannot be worked out.
+String _tlCalculate(String expr) {
+  final parts = RegExp(r'\d*\.?\d+%?|[+\-×÷]').allMatches(expr).map((m) => m[0]!).toList();
+  if (parts.isEmpty) return '';
+  final values = <double>[];
+  final ops = <String>[];
+  var sign = 1.0;
+  for (final p in parts) {
+    if (const ['+', '-', '×', '÷'].contains(p)) {
+      if (values.length == ops.length) {
+        if (p != '-') return '';
+        sign = -sign;
+      } else {
+        ops.add(p);
+      }
+    } else {
+      final percent = p.endsWith('%');
+      final v = double.tryParse(percent ? p.substring(0, p.length - 1) : p) ?? 0;
+      values.add(sign * (percent ? v / 100 : v));
+      sign = 1;
+    }
+  }
+  if (values.isEmpty) return '';
+  if (values.length == ops.length) ops.removeLast();
+  final terms = <double>[values.first];
+  final plus = <String>[];
+  for (var i = 0; i < ops.length; i++) {
+    final v = values[i + 1];
+    if (ops[i] == '×') {
+      terms.last *= v;
+    } else if (ops[i] == '÷') {
+      terms.last /= v;
+    } else {
+      plus.add(ops[i]);
+      terms.add(v);
+    }
+  }
+  var out = terms.first;
+  for (var i = 0; i < plus.length; i++) {
+    out = plus[i] == '+' ? out + terms[i + 1] : out - terms[i + 1];
+  }
+  return _tlTrim(out);
+}
+
+class _Tool extends StatefulWidget {
+  const _Tool({super.key, required this.env, required this.kind, required this.design, required this.color, required this.place, required this.stats});
+  final LeafEnv env;
+  final _TlRow kind, design;
+  final Color color;
+  final String place;
+  final bool stats;
+  @override
+  State<_Tool> createState() => _ToolState();
+}
+
+/// What the five designs look like. Shared with the learning apps (edu_leaves.dart).
+mixin _TlSkin<T extends StatefulWidget> on State<T> {
+  _TlRow get kind;
+  _TlRow get d;
+  Color get color;
+  String get place;
+  final boxes = <String, TextEditingController>{};
+
+  bool get dark => d['dark'] == true;
+  Color get ink => _kdHex(d['ink']);
+  Color get mut => _kdHex(d['mut']);
+  Color get line => _kdHex(d['line']);
+  Color get panel => _kdHex(d['card']);
+  Color get paper => _kdHex(d['surface']);
+  Color get soft => color.withValues(alpha: dark ? .18 : .09);
+  Color get tone => dark ? Color.lerp(color, Colors.white, .45)! : color;
+  Color get deep => Color.lerp(color, const Color(0xFF0B1020), .45)!;
+  double get radius => _n(d['radius']);
+  double get round => _n(d['btn']);
+  String? get serif => d['serif'] == true ? 'serif' : null;
+  String get shape => _str(d['list']);
+
+  // ---- pieces ----
+
+  Widget col(List<Widget> children, {double gap = 11}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < children.length; i++) ...[if (i > 0) SizedBox(height: gap), children[i]],
+        ],
+      );
+
+  TextStyle style(double size, {FontWeight weight = FontWeight.w500, Color? color, bool title = false}) => TextStyle(fontSize: size, fontWeight: weight, color: color ?? ink, height: 1.3, fontFamily: title ? serif : null);
+  Widget text(String value, {double size = 13.5, FontWeight weight = FontWeight.w500, Color? color, TextAlign? align, bool title = false}) => Text(value, textAlign: align, style: style(size, weight: weight, color: color, title: title));
+  Widget muted(String value) => text(value, size: 11.5, color: mut);
+  Widget head(String value) => Padding(padding: const EdgeInsets.only(top: 6), child: text(value, size: 16, weight: FontWeight.w800, title: true));
+
+  Widget box(Widget child, {VoidCallback? onTap, bool row = false, EdgeInsets? pad, Color? fill}) {
+    final flat = shape == 'line';
+    final r = BorderRadius.circular(flat && row ? 0 : radius);
+    final decoration = switch (shape) {
+      'line' => row ? BoxDecoration(border: Border(bottom: BorderSide(color: line))) : BoxDecoration(color: fill ?? panel, borderRadius: r, border: Border.all(color: line)),
+      'glow' => BoxDecoration(color: fill ?? panel, borderRadius: r, border: Border.all(color: color.withValues(alpha: .4)), boxShadow: [BoxShadow(color: color.withValues(alpha: .14), blurRadius: 18)]),
+      'hard' => BoxDecoration(color: fill ?? panel, borderRadius: r, border: Border.all(color: ink, width: 2), boxShadow: [BoxShadow(color: ink, offset: const Offset(4, 4))]),
+      'stripe' => BoxDecoration(color: fill ?? panel, borderRadius: r, border: Border.all(color: line)),
+      _ => BoxDecoration(color: fill ?? panel, borderRadius: r, border: Border.all(color: line), boxShadow: const [BoxShadow(color: Color(0x10111827), blurRadius: 18, offset: Offset(0, 6))]),
+    };
+    Widget inner = Padding(padding: pad ?? (flat && row ? const EdgeInsets.symmetric(vertical: 13, horizontal: 2) : const EdgeInsets.all(13)), child: child);
+    if (shape == 'stripe') {
+      inner = Container(decoration: BoxDecoration(border: Border(left: BorderSide(color: color, width: 5))), child: inner);
+    }
+    return Padding(
+      padding: EdgeInsets.only(right: shape == 'hard' ? 5 : 0),
+      child: Container(
+        decoration: decoration,
+        child: Material(type: MaterialType.transparency, child: ClipRRect(borderRadius: r, child: InkWell(onTap: onTap, child: inner))),
+      ),
+    );
+  }
+
+  Widget button(String label, VoidCallback? onTap, {bool ghost = false, Color? tint, Color? fill, double height = 44, double size = 13, double side = 10, IconData? icon}) {
+    final hard = shape == 'hard';
+    final r = BorderRadius.circular(round);
+    return Material(
+      color: fill ?? (ghost ? soft : color),
+      shape: RoundedRectangleBorder(borderRadius: r, side: hard ? BorderSide(color: ink, width: 2) : BorderSide.none),
+      child: InkWell(
+        borderRadius: r,
+        onTap: onTap,
+        child: Container(
+          constraints: BoxConstraints(minHeight: height),
+          alignment: Alignment.center,
+          padding: EdgeInsets.symmetric(horizontal: side, vertical: 4),
+          child: icon != null
+              ? Icon(icon, size: size + 3, color: tint ?? (ghost ? (hard ? ink : tone) : Colors.white))
+              : Text(label, textAlign: TextAlign.center, style: style(size, weight: FontWeight.w800, color: tint ?? (ghost ? (hard ? ink : tone) : Colors.white))),
+        ),
+      ),
+    );
+  }
+
+  Widget small(String label, VoidCallback onTap, {bool ghost = false, Color? fill, Color? tint}) => IntrinsicWidth(child: button(label, onTap, ghost: ghost, fill: fill, tint: tint, height: 32, size: 11.5));
+
+  Widget pills(List<String> list, String value, void Function(String) pick) => SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: EdgeInsets.only(bottom: shape == 'hard' ? 3 : 0),
+        child: Row(children: [
+          for (final x in list) Padding(padding: const EdgeInsets.only(right: 8), child: small(x, () => pick(x), ghost: x != value)),
+        ]),
+      );
+
+  InputDecoration deco(String hint) {
+    final border = OutlineInputBorder(borderRadius: BorderRadius.circular(math.min(radius, 14)), borderSide: BorderSide(color: line, width: shape == 'hard' ? 2 : 1.5));
+    return InputDecoration(hintText: hint, hintStyle: style(13, color: mut), isDense: true, filled: true, fillColor: panel, border: border, enabledBorder: border);
+  }
+
+  TextEditingController ctl(String key, [String start = '']) => boxes.putIfAbsent(key, () => TextEditingController(text: start));
+
+  Widget input(String key, String label, {String type = 'text', String start = '', void Function(String)? changed}) => col([
+        muted(label),
+        TextField(
+          controller: ctl(key, start),
+          onChanged: changed,
+          maxLines: type == 'long' ? 3 : 1,
+          keyboardType: switch (type) { 'number' || 'money' => const TextInputType.numberWithOptions(decimal: true), 'phone' => TextInputType.phone, 'long' => TextInputType.multiline, _ => null },
+          style: style(13.5),
+          decoration: deco(''),
+        ),
+      ], gap: 3);
+
+  Widget empty(String message) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 12),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 62, height: 62, decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(round)), child: Icon(_tlIcons[_str(kind['icon'])], size: 28, color: tone)),
+          const SizedBox(height: 10),
+          text(message, size: 13, color: mut, align: TextAlign.center),
+        ]),
+      );
+
+  Widget bar(double part, {double height = 8}) => ClipRRect(
+        borderRadius: BorderRadius.circular(height),
+        child: LinearProgressIndicator(value: part.clamp(0, 1).toDouble(), minHeight: height, color: color, backgroundColor: soft),
+      );
+
+  Widget spread(String a, String b, {double size = 13, Color? second}) => Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+        Flexible(child: text(a, size: size)),
+        const SizedBox(width: 8),
+        text(b, size: size, weight: FontWeight.w800, color: second),
+      ]);
+
+  // ---- the header: one shape per design ----
+
+  Widget hero(String value, String label, [List<(String, String)> list = const []]) {
+    final style_ = _str(d['hero']);
+    final loud = style_ == 'gradient' || style_ == 'block';
+    final fg = loud ? Colors.white : ink;
+    Widget title(Color c) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(_tlIcons[_str(kind['icon'])], size: 20, color: c),
+          const SizedBox(width: 9),
+          Flexible(child: text(place, size: 17, weight: FontWeight.w800, color: c, title: true)),
+        ]);
+    Widget big(double size, Color c) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: style(size, weight: FontWeight.w800, color: c, title: true)));
+    Widget? under(Color c) => list.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.only(top: 14),
+            child: Row(children: [
+              for (final (value_, name) in list)
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    FittedBox(fit: BoxFit.scaleDown, child: text(value_, size: 17, weight: FontWeight.w800, color: c)),
+                    text(name, size: 10.5, color: c.withValues(alpha: .75)),
+                  ]),
+                ),
+            ]),
+          );
+    final extra = under(fg);
+    if (style_ == 'ring') {
+      return Column(mainAxisSize: MainAxisSize.min, children: [
+        title(tone),
+        const SizedBox(height: 16),
+        Container(
+          width: 168,
+          height: 168,
+          padding: const EdgeInsets.all(18),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(shape: BoxShape.circle, color: paper, border: Border.all(color: color, width: 9), boxShadow: [BoxShadow(color: color.withValues(alpha: .45), blurRadius: 30)]),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            FittedBox(fit: BoxFit.scaleDown, child: text(value, size: 36, weight: FontWeight.w800)),
+            text(label, size: 11, color: mut, align: TextAlign.center),
+          ]),
+        ),
+        if (extra != null) extra,
+      ]);
+    }
+    if (style_ == 'type' || style_ == 'stripe') {
+      final stripe = style_ == 'stripe';
+      return Container(
+        padding: EdgeInsets.only(top: stripe ? 12 : 0, bottom: 14),
+        decoration: BoxDecoration(border: Border(top: stripe ? BorderSide(color: color, width: 7) : BorderSide.none, bottom: BorderSide(color: stripe ? line : ink, width: stripe ? 1 : 2))),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          title(ink),
+          SizedBox(height: stripe ? 12 : 20),
+          big(stripe ? 40 : 56, tone),
+          text(stripe ? label : label.toUpperCase(), size: stripe ? 13 : 11, color: mut, title: stripe),
+          if (extra != null) extra,
+        ]),
+      );
+    }
+    final block = style_ == 'block';
+    final r = BorderRadius.circular(block ? 18 : 26);
+    return Container(
+      margin: EdgeInsets.only(right: block ? 6 : 0, bottom: block ? 4 : 0),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: block ? color : null,
+        gradient: block ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, deep]),
+        borderRadius: r,
+        border: block ? Border.all(color: ink, width: 3) : null,
+        boxShadow: [BoxShadow(color: block ? ink : color.withValues(alpha: .3), offset: Offset(block ? 6 : 0, block ? 6 : 12), blurRadius: block ? 0 : 26)],
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+        title(fg),
+        const SizedBox(height: 18),
+        big(40, fg),
+        text(label, size: 12, color: fg.withValues(alpha: .85)),
+        if (extra != null) extra,
+      ]),
+    );
+  }
+}
+
+/// Tells the other screen of the app that the saved data changed.
+final ValueNotifier<int> _tlChanged = ValueNotifier(0);
+
+class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
+  List<_TlRow> rows = [], sales = [];
+  _TlRow v = {};
+  _TlRow? edit;
+  String filter = 'All', day = _tlDay(), armed = '';
+  final cart = <String, int>{};
+  Timer? tick;
+
+  @override
+  _TlRow get kind => widget.kind;
+  @override
+  _TlRow get d => widget.design;
+  String get id => _str(kind['id']);
+  String get engine => _str(kind['engine']);
+  @override
+  Color get color => widget.color;
+  @override
+  String get place => widget.place.isEmpty ? _str(kind['name']) : widget.place;
+  List<_TlRow> get fields => [for (final x in kind['fields'] as List? ?? const []) (x as Map).cast<String, dynamic>()];
+  List<String> options(String key) => [for (final o in fields.where((x) => x['key'] == key).firstOrNull?['options'] as List? ?? const []) '$o'];
+  List<String> get progress => [for (final x in kind['progress'] as List? ?? const []) '$x'];
+  String get many => const {'person': 'people', 'entry': 'entries'}[_str(kind['noun'])] ?? '${kind['noun']}s';
+
+  String get rowsKey => 'tool.$id';
+  bool get listed => engine == 'list' || engine == 'pos';
+
+  // ---- backup and sync, once signed in ----
+
+  String cloud = 'Backed up to your account';
+  Timer? later;
+  bool synced = false;
+
+  Future<Map<String, dynamic>> collect(SharedPreferences prefs) async {
+    Object read(String key, Object other) {
+      try {
+        return jsonDecode(prefs.getString(key) ?? '') as Object;
+      } catch (_) {
+        return other;
+      }
+    }
+
+    final state = listed ? <String, dynamic>{} : ((read('$rowsKey.state', <String, dynamic>{}) as Map).cast<String, dynamic>()..remove('made'));
+    return {'rows': listed ? read(rowsKey, []) : [], 'sales': read('$rowsKey.sales', []), 'state': state};
+  }
+
+  Future<void> push(int at) async {
+    final prefs = await SharedPreferences.getInstance();
+    final all = base64Encode(utf8.encode(jsonEncode(await collect(prefs))));
+    final parts = math.max(1, (all.length / 4500).ceil());
+    for (var part = 0; part < parts; part++) {
+      await AppData.instance.api('backup_put', method: 'POST', body: {'part': part, 'parts': parts, 'at': at, 'data': all.substring(math.min(all.length, part * 4500), math.min(all.length, (part + 1) * 4500))}, quiet: true);
+    }
+  }
+
+  /// The newer side wins. The first time on a phone, what both have is kept.
+  Future<void> syncNow() async {
+    final prefs = await SharedPreferences.getInstance();
+    final at = prefs.getInt('$rowsKey.at') ?? 0;
+    final res = await AppData.instance.api('backup_get', method: 'POST', body: {}, quiet: true);
+    final items = (res as Map)['items'] as List? ?? const [];
+    Map<String, dynamic>? theirs;
+    var theirAt = 0;
+    if (items.isNotEmpty) {
+      theirs = (jsonDecode(utf8.decode(base64Decode(items.map((x) => (x as Map)['data']).join()))) as Map).cast<String, dynamic>();
+      theirAt = _n((items.first as Map)['at']).toInt();
+    }
+    var now = at > 0 ? at : DateTime.now().millisecondsSinceEpoch;
+    Future<void> restore(Map<String, dynamic> data) async {
+      await prefs.setString(rowsKey, jsonEncode(data['rows'] ?? []));
+      await prefs.setString('$rowsKey.sales', jsonEncode(data['sales'] ?? []));
+      await prefs.setString('$rowsKey.state', jsonEncode(data['state'] ?? {}));
+    }
+
+    if (theirs != null && !(prefs.getBool('$rowsKey.synced') ?? false)) {
+      final mine = await collect(prefs);
+      List join(Object? a, Object? b) {
+        final first = a as List? ?? const [];
+        final have = {for (final r in first) (r as Map)['id']};
+        return [...first, ...(b as List? ?? const []).where((r) => !have.contains((r as Map)['id']))];
+      }
+
+      now = DateTime.now().millisecondsSinceEpoch;
+      await restore({'rows': join(mine['rows'], theirs['rows']), 'sales': join(mine['sales'], theirs['sales']), 'state': {...(theirs['state'] as Map? ?? const {}), ...(mine['state'] as Map)}});
+      await push(now);
+    } else if (theirs != null && theirAt > at) {
+      now = theirAt;
+      await restore(theirs);
+    } else if (theirs == null || at > theirAt) {
+      await push(now);
+    }
+    await prefs.setInt('$rowsKey.at', now);
+    await prefs.setBool('$rowsKey.synced', true);
+    _tlChanged.value++;
+  }
+
+  Future<void> backing(Future<void> Function() job) async {
+    if (mounted) setState(() => cloud = 'Saving…');
+    try {
+      await job();
+      if (mounted) setState(() => cloud = 'Backed up to your account');
+    } catch (e) {
+      if (mounted) setState(() => cloud = 'Not backed up. It will try again after your next change.');
+    }
+  }
+
+  bool get online => AppData.instance.hasBackend && AppData.instance.loggedIn;
+
+  void signedIn() {
+    if (widget.stats || synced || !online) return;
+    synced = true;
+    backing(syncNow);
+  }
+
+  /// Something was changed on this phone: note when, and copy it up a little later.
+  Future<void> touched() async {
+    final prefs = await SharedPreferences.getInstance();
+    final at = DateTime.now().millisecondsSinceEpoch;
+    await prefs.setInt('$rowsKey.at', at);
+    if (!online) return;
+    later?.cancel();
+    later = Timer(const Duration(milliseconds: 2500), () => backing(() => push(at)));
+  }
+
+  Future<void> forget() async {
+    final prefs = await SharedPreferences.getInstance();
+    for (final x in const ['', '.sales', '.state', '.at', '.synced']) {
+      await prefs.remove('$rowsKey$x');
+    }
+    synced = false;
+    cart.clear();
+    for (final c in boxes.values) {
+      c.clear();
+    }
+    _tlChanged.value++;
+  }
+
+  Widget account() => Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: box(col([
+          text('Backup & sync', size: 13, weight: FontWeight.w800),
+          muted(online ? cloud : 'Sign in to keep your data safe and use it on another phone.'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            if (!online) small('Sign in', () => widget.env.onAction({'type': 'screen', 'screen': 'login'}), ghost: true),
+            if (online)
+              small('Log out', () => backing(() async {
+                    await push(DateTime.now().millisecondsSinceEpoch);
+                    await AppData.instance.run({'type': 'logout'});
+                    await forget();
+                  }), ghost: true),
+            if (online)
+              small('Delete account', () {
+                if (sure('account')) {
+                  backing(() async {
+                    await AppData.instance.deleteAccount();
+                    await forget();
+                  });
+                }
+              }, ghost: true, tint: _tlRed),
+          ]),
+        ], gap: 8)),
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    _tlChanged.addListener(_load);
+    AppData.instance.addListener(signedIn);
+    _load().then((_) => signedIn());
+  }
+
+  @override
+  void dispose() {
+    _tlChanged.removeListener(_load);
+    AppData.instance.removeListener(signedIn);
+    later?.cancel();
+    tick?.cancel();
+    for (final c in boxes.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    final prefs = await SharedPreferences.getInstance();
+    List<_TlRow> list(String key) {
+      try {
+        return [for (final r in jsonDecode(prefs.getString(key) ?? '[]') as List) (r as Map).cast<String, dynamic>()];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    _TlRow one = {};
+    try {
+      one = (jsonDecode(prefs.getString('$rowsKey.state') ?? '{}') as Map).cast<String, dynamic>();
+    } catch (_) {/* unreadable: start again */}
+    if (!mounted) return;
+    setState(() {
+      rows = list(rowsKey);
+      sales = list('$rowsKey.sales');
+      v = one;
+    });
+    for (final e in boxes.entries) {
+      if (e.key.startsWith('v ') && e.value.text.isEmpty) e.value.text = _str(v[e.key.substring(2)]);
+    }
+    watch();
+  }
+
+  Future<void> _keep(String key, Object value) async {
+    await (await SharedPreferences.getInstance()).setString(key, jsonEncode(value));
+  }
+
+  void saveRows(List<_TlRow> next) {
+    setState(() => rows = next);
+    _keep(rowsKey, next).then((_) => touched()).then((_) => _tlChanged.value++);
+  }
+
+  void set(_TlRow more) {
+    setState(() => v = {...v, ...more});
+    _keep('$rowsKey.state', v).then((_) => touched());
+  }
+
+  void update(String rowId, _TlRow more) => saveRows([for (final r in rows) r['id'] == rowId ? {...r, ...more} : r]);
+
+  /// True on the second tap within a few seconds.
+  bool sure(String key) {
+    if (armed == key) {
+      armed = '';
+      return true;
+    }
+    armed = key;
+    Future.delayed(const Duration(seconds: 4), () {
+      if (armed == key) armed = '';
+    });
+    say('Tap again to confirm');
+    return false;
+  }
+
+  void say(String message) {
+    if (mounted) ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  void copy(String value) {
+    Clipboard.setData(ClipboardData(text: value));
+    say('Copied');
+  }
+
+  void share(String value) {
+    if (shareAvailable) {
+      shareText(value);
+    } else {
+      copy(value);
+    }
+  }
+
+  // ---- numbers ----
+
+  double totalOf(_TlRow r) {
+    final qty = _str(r['qty']).isEmpty ? 1.0 : _n(r['qty']);
+    return switch (_str(kind['calc'])) {
+      'invoice' => qty * _n(r['rate']) * (1 + _n(r['gst']) / 100),
+      'qtyprice' => qty * _n(r['price']),
+      _ => _n(r[_str(kind['money'])]),
+    };
+  }
+
+  List<String> marks(_TlRow r) => [for (final m in r['marks'] as List? ?? const []) '$m'];
+  int streak(_TlRow r) {
+    final have = marks(r).toSet();
+    var at = have.contains(_tlDay()) ? 0 : -1;
+    var n = 0;
+    while (have.contains(_tlDay(at))) {
+      n++;
+      at--;
+    }
+    return n;
+  }
+
+  _TlRow att(_TlRow r) => (r['att'] as Map? ?? {}).cast<String, dynamic>();
+
+  String stat(_TlRow x) {
+    final today = _tlDay();
+    final month = today.substring(0, 7);
+    final pos = engine == 'pos';
+    final list = pos ? sales : rows;
+    final a = _str(x['a']), b = _str(x['b']);
+    double sum(Iterable<_TlRow> l, double Function(_TlRow) get) => l.fold(0, (s, r) => s + get(r));
+    double total(_TlRow r) => pos ? _n(r['total']) : totalOf(r);
+    final todays = list.where((r) => r['date'] == today);
+    final months = list.where((r) => _str(r['date']).startsWith(month));
+    return switch (_str(x['op'])) {
+      'count' => '${rows.length}',
+      'open' => '${rows.where((r) => r['done'] != true).length}',
+      'done' => '${rows.where((r) => r['done'] == true).length}',
+      'today' => '${todays.length}',
+      'month' => '${months.length}',
+      'sum' => _tlMoney(sum(rows, (r) => _n(r[a]))),
+      'sumTotal' => _tlMoney(sum(rows, totalOf)),
+      'sumToday' => _tlMoney(sum(todays, total)),
+      'sumMonth' => _tlMoney(sum(months, total)),
+      'sumWhere' => _tlMoney(sum(rows.where((r) => _str(r[a]) == b), totalOf)),
+      'where' => '${rows.where((r) => _str(r[a]) == b).length}',
+      'left' => _tlMoney(sum(rows, (r) => _n(r[a])) - sum(rows, (r) => _n(r[b]))),
+      'low' => '${rows.where((r) => _n(r[a]) < _n(r[b])).length}',
+      'reached' => '${rows.where((r) => _n(r[b]) > 0 && _n(r[a]) >= _n(r[b])).length}',
+      'markedToday' => '${rows.where((r) => marks(r).contains(today)).length}',
+      'bestStreak' => '${rows.fold<int>(0, (s, r) => math.max(s, streak(r)))}',
+      'attend' => '${rows.where((r) => att(r)[today] == a).length}',
+      _ => '',
+    };
+  }
+
+  List<(String, String)> get stats => [for (final x in kind['stats'] as List? ?? const []) (stat((x as Map).cast<String, dynamic>()), _str(x['label']))];
+
+  /// An input whose value is kept, for the calculators and makers.
+  Widget kept(String key, String label, {String type = 'text', String start = ''}) => input('v $key', label, type: type, start: _str(v[key]).isEmpty ? start : _str(v[key]), changed: (t) => set({key: t}));
+
+  // ---- add or change a row ----
+
+  void open(_TlRow row) {
+    for (final x in fields) {
+      final key = _str(x['key']);
+      final type = _str(x['type']);
+      var value = _str(row[key]);
+      if (value.isEmpty && type == 'date') value = kind['days'] == true ? day : _tlDay();
+      if (value.isEmpty && type == 'choice') value = options(key).first;
+      ctl('f $key').text = value;
+    }
+    setState(() => edit = row);
+  }
+
+  Widget field(_TlRow x) {
+    final key = _str(x['key']), label = _str(x['label']), type = _str(x['type']);
+    final box_ = ctl('f $key');
+    if (type == 'choice') return col([muted(label), pills(options(key), box_.text, (o) => setState(() => box_.text = o))], gap: 3);
+    if (type == 'date' || type == 'time') {
+      return col([
+        muted(label),
+        button(type == 'date' ? _tlNice(box_.text) : (box_.text.isEmpty ? 'Pick a time' : box_.text), () async {
+          if (type == 'date') {
+            final pick = await showDatePicker(context: context, initialDate: DateTime.tryParse(box_.text) ?? DateTime.now(), firstDate: DateTime(2000), lastDate: DateTime(2100));
+            if (pick != null && mounted) setState(() => box_.text = '${pick.year}-${pick.month.toString().padLeft(2, '0')}-${pick.day.toString().padLeft(2, '0')}');
+          } else {
+            final pick = await showTimePicker(context: context, initialTime: TimeOfDay.now());
+            if (pick != null && mounted) setState(() => box_.text = '${pick.hour.toString().padLeft(2, '0')}:${pick.minute.toString().padLeft(2, '0')}');
+          }
+        }, ghost: true),
+      ], gap: 3);
+    }
+    return input('f $key', label, type: type);
+  }
+
+  Widget form() {
+    final row = edit!;
+    final rowId = _str(row['id']);
+    return box(col([
+      head('${rowId.isEmpty ? 'New' : 'Edit'} ${kind['noun']}'),
+      for (final x in fields) field(x),
+      button('Save', () {
+        final values = <String, dynamic>{for (final x in fields) _str(x['key']): ctl('f ${x['key']}').text.trim()};
+        if (_str(values[_str(fields.first['key'])]).isEmpty) {
+          say('Write the ${_str(fields.first['label']).toLowerCase()}');
+          return;
+        }
+        saveRows(rowId.isEmpty
+            ? [{'date': _tlDay(), ...values, 'id': '${DateTime.now().microsecondsSinceEpoch}'}, ...rows]
+            : [for (final r in rows) r['id'] == rowId ? {...r, ...values} : r]);
+        setState(() => edit = null);
+      }),
+      button('Cancel', () => setState(() => edit = null), ghost: true),
+      if (rowId.isNotEmpty)
+        button('Delete', () {
+          if (!sure(rowId)) return;
+          saveRows(rows.where((r) => r['id'] != rowId).toList());
+          setState(() => edit = null);
+        }, ghost: true, tint: _tlRed),
+    ], gap: 10));
+  }
+
+  // ---- one row ----
+
+  Widget entry(_TlRow r) {
+    final rowId = _str(r['id']);
+    final act = _str(kind['act']);
+    final shown = fields.skip(1).where((x) => !const ['status', 'stage'].contains(x['key']) && _str(r[x['key']]).isNotEmpty).toList();
+    final sub = progress.isNotEmpty
+        ? [if (_str(r['date']).isNotEmpty) 'by ${_tlNice(r['date'])}']
+        : [for (final x in shown) if (!const ['long', 'money', 'number'].contains(x['type'])) x['type'] == 'date' ? _tlNice(r[x['key']]) : _str(r[x['key']])];
+    final long = shown.where((x) => x['type'] == 'long').firstOrNull;
+    final total = _str(kind['money']).isEmpty ? 0.0 : totalOf(r);
+    final done = r['done'] == true;
+    final today = _tlDay();
+    final stages = act == 'stage' ? options(_str(kind['actField'])) : <String>[];
+    final current = _str(r[_str(kind['actField'])]);
+    final at = stages.isEmpty ? 0 : math.max(0, stages.indexOf(current));
+    final until = act == 'countdown' ? _tlUntil(r['date']) : 0;
+    final low = act == 'step' && _n(r['qty']) < _n(r['min']);
+    return box(
+        col([
+          Row(children: [
+            if (act == 'check')
+              Padding(
+                padding: const EdgeInsets.only(right: 11),
+                child: InkWell(
+                  onTap: () => update(rowId, {'done': !done}),
+                  child: Container(
+                    width: 26,
+                    height: 26,
+                    decoration: BoxDecoration(color: done ? color : Colors.transparent, borderRadius: BorderRadius.circular(math.min(round, 9)), border: Border.all(color: done ? color : mut, width: 2)),
+                    child: done ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
+                  ),
+                ),
+              ),
+            if (act == 'countdown')
+              Container(
+                width: 58,
+                margin: const EdgeInsets.only(right: 11),
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 4),
+                decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(math.min(radius, 12))),
+                child: Column(children: [FittedBox(child: text('${until.abs()}', size: 20, weight: FontWeight.w800, color: tone)), text(until < 0 ? 'days ago' : 'days', size: 9.5, weight: FontWeight.w700, color: tone)]),
+              ),
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => open(r),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_str(r['title']), style: style(14.5, weight: FontWeight.w800, color: done ? mut : null, title: true).copyWith(decoration: done ? TextDecoration.lineThrough : null)),
+                  if (sub.isNotEmpty) muted(sub.join(' · ')),
+                  if (long != null) Text(_str(r[long['key']]), maxLines: 3, overflow: TextOverflow.ellipsis, style: style(11.5, color: mut)),
+                ]),
+              ),
+            ),
+            if (total > 0 && progress.isEmpty) Padding(padding: const EdgeInsets.only(left: 8), child: text(_tlMoney(total), size: 14.5, weight: FontWeight.w800)),
+            if (act == 'step') ...[
+              const SizedBox(width: 8),
+              small('−', () => update(rowId, {'qty': _tlTrim(math.max(0, _n(r['qty']) - 1))}), ghost: true),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: text(_tlTrim(_n(r['qty'])), weight: FontWeight.w800, color: low ? _tlRed : null)),
+              small('+', () => update(rowId, {'qty': _tlTrim(_n(r['qty']) + 1)}), ghost: true),
+            ],
+          ]),
+          if (low) text('Low stock: order more', size: 11, weight: FontWeight.w800, color: _tlRed),
+          if (progress.length == 2) ...growth(r),
+          if (act == 'stage')
+            Row(children: [
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4), decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(99)), child: text(stages[at], size: 11, weight: FontWeight.w800, color: tone)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Wrap(alignment: WrapAlignment.end, spacing: 6, runSpacing: 6, children: [
+              if (id == 'invoice')
+                small('Share', () => share('Invoice for ${r['title']}\n${_str(r['item'])} x ${_str(r['qty']).isEmpty ? '1' : r['qty']} @ ${_tlMoney(r['rate'])}\nGST ${_tlTrim(_n(r['gst']))}%\nTotal: ${_tlMoney(total)}\n${stages[at]}'), ghost: true),
+              if (at < stages.length - 1 && stages[at] != 'Won') small('Move to ${stages[at + 1]}', () => update(rowId, {_str(kind['actField']): stages[at + 1]})),
+                ]),
+              ),
+            ]),
+          if (act == 'streak')
+            Row(children: [
+              for (var n = -6; n <= 0; n++)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(right: 5),
+                    child: Builder(builder: (_) {
+                      final date = _tlDay(n);
+                      final on = marks(r).contains(date);
+                      return InkWell(
+                        onTap: () => update(rowId, {'marks': on ? marks(r).where((m) => m != date).toList() : [...marks(r), date]}),
+                        child: Container(
+                          height: 32,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(color: on ? color : Colors.transparent, borderRadius: BorderRadius.circular(math.min(round, 10)), border: Border.all(color: n == 0 ? color : line, width: n == 0 ? 2 : 1)),
+                          child: text(_tlWeek[DateTime.parse(date).weekday - 1][0], size: 11, weight: FontWeight.w800, color: on ? Colors.white : mut),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              Icon(Icons.local_fire_department_outlined, size: 17, color: tone),
+              text('${streak(r)}', weight: FontWeight.w800, color: tone),
+            ]),
+          if (act == 'attend')
+            Row(children: [
+              Expanded(
+                child: Wrap(spacing: 6, runSpacing: 6, children: [
+                  for (final (mark, label) in const [('P', 'Present'), ('A', 'Absent'), ('H', 'Half day')])
+                    small(label, () => update(rowId, {'att': {...att(r), today: mark}}), ghost: att(r)[today] != mark, fill: att(r)[today] == mark && mark == 'A' ? _tlRed : null),
+                ]),
+              ),
+              const SizedBox(width: 6),
+              muted(att(r).isEmpty ? '' : '${(att(r).values.fold<double>(0, (s, m) => s + (m == 'P' ? 1 : m == 'H' ? .5 : 0)) / att(r).length * 100).round()}%'),
+            ]),
+        ], gap: 8),
+        row: true);
+  }
+
+  List<Widget> growth(_TlRow r) {
+    final has = _n(r[progress[0]]), want = _n(r[progress[1]]);
+    final money = _str(kind['money']).isNotEmpty || _str(r['unit']) == '₹';
+    String show(double n) => money ? _tlMoney(n) : '${_tlTrim(n)} ${_str(r['unit'])}';
+    final add = ctl('add ${r['id']}');
+    return [
+      spread('${show(has)} of ${show(want)}', '${want > 0 ? (has / want * 100).round() : 0}%', size: 12, second: _str(kind['money']).isNotEmpty && has > want ? _tlRed : tone),
+      bar(want > 0 ? has / want : 0),
+      Row(children: [
+        Expanded(child: TextField(controller: add, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: style(13), decoration: deco(_str(kind['money']).isNotEmpty ? 'Add an expense' : 'Add progress'))),
+        const SizedBox(width: 8),
+        small('Add', () {
+          final n = double.tryParse(add.text.trim()) ?? 0;
+          if (n == 0) return;
+          update(_str(r['id']), {_str(kind['actField']): _tlTrim(has + n)});
+          add.clear();
+        }, ghost: true),
+      ]),
+    ];
+  }
+
+  // ---- list and till ----
+
+  List<Widget> listView() {
+    if (edit != null) return [form()];
+    final act = _str(kind['act']);
+    final choices = _str(kind['filter']).isEmpty ? <String>[] : options(_str(kind['filter']));
+    final q = ctl('q').text.toLowerCase();
+    final shown = rows.where((r) => (filter == 'All' || r[kind['filter']] == filter) && (kind['days'] != true || r['date'] == day) && r.values.join(' ').toLowerCase().contains(q)).toList();
+    if (kind['days'] == true) shown.sort((a, b) => _str(a['time']).compareTo(_str(b['time'])));
+    if (act == 'countdown') shown.sort((a, b) => _str(a['date']).compareTo(_str(b['date'])));
+    if (act == 'check') shown.sort((a, b) => (a['done'] == true ? 1 : 0) - (b['done'] == true ? 1 : 0));
+    final next = act == 'countdown' ? shown.where((r) => _tlUntil(r['date']) >= 0).firstOrNull : null;
+    final numbers = stats;
+    final quick = ctl('quick');
+    void addQuick() {
+      if (quick.text.trim().isEmpty) return;
+      saveRows([{'id': '${DateTime.now().microsecondsSinceEpoch}', 'title': quick.text.trim(), 'list': filter == 'All' ? 'Personal' : filter, 'date': _tlDay()}, ...rows]);
+      quick.clear();
+    }
+
+    return [
+      if (next != null)
+        hero(_tlUntil(next['date']) == 0 ? 'Today' : '${_tlUntil(next['date'])}', '${_tlUntil(next['date']) == 0 ? '' : 'days to '}${next['title']}')
+      else if (numbers.isNotEmpty)
+        hero(numbers.first.$1, numbers.first.$2, numbers.skip(1).toList()),
+      if (kind['days'] == true)
+        Row(children: [
+          for (var n = 0; n < 7; n++)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(right: 5),
+                child: button('${_tlWeek[DateTime.parse(_tlDay(n)).weekday - 1]}\n${DateTime.parse(_tlDay(n)).day}', () => setState(() => day = _tlDay(n)), ghost: day != _tlDay(n), size: 10.5, side: 0),
+              ),
+            ),
+        ]),
+      if (kind['search'] == true) TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search $many')),
+      if (id == 'todo')
+        Row(children: [
+          Expanded(child: TextField(controller: quick, onSubmitted: (_) => addQuick(), style: style(13.5), decoration: deco('Add and press enter'))),
+          const SizedBox(width: 8),
+          small('+', addQuick),
+        ]),
+      if (choices.isNotEmpty) pills(['All', ...choices], filter, (x) => setState(() => filter = x)),
+      if (shown.isEmpty) empty(rows.isEmpty ? 'No $many yet. Add your first one.' : 'Nothing matches here'),
+      for (final r in shown) entry(r),
+      button('+ Add ${kind['noun']}', () => open({}), height: 50, size: 14),
+    ];
+  }
+
+  List<Widget> posView() {
+    if (edit != null) return [form()];
+    final lines = [for (final r in rows) if ((cart[r['id']] ?? 0) > 0) (r, cart[r['id']]!)];
+    final total = lines.fold<double>(0, (s, l) => s + _n(l.$1['price']) * l.$2);
+    final q = ctl('q').text.toLowerCase();
+    final shown = rows.where((r) => _str(r['title']).toLowerCase().contains(q)).toList();
+    Widget product(_TlRow r) {
+      final count = cart[r['id']] ?? 0;
+      return box(
+        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          text(_str(r['title']), weight: FontWeight.w800),
+          Row(children: [
+            Expanded(child: text(_tlMoney(r['price']), weight: FontWeight.w800, color: tone)),
+            if (count > 0) Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(99)), child: text('$count', size: 11, weight: FontWeight.w800, color: Colors.white)),
+          ]),
+        ]),
+        onTap: () => setState(() => cart[_str(r['id'])] = count + 1),
+      );
+    }
+
+    return [
+      hero(_tlMoney(total), total > 0 ? 'current bill' : 'tap products to bill', stats.take(2).toList()),
+      TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search products')),
+      if (shown.isEmpty) empty('No products yet. Add your first one.'),
+      for (var i = 0; i < shown.length; i += 2)
+        IntrinsicHeight(
+          child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Expanded(child: product(shown[i])),
+            const SizedBox(width: 10),
+            Expanded(child: i + 1 < shown.length ? product(shown[i + 1]) : const SizedBox()),
+          ]),
+        ),
+      if (lines.isNotEmpty)
+        box(col([
+          for (final (r, count) in lines)
+            Row(children: [
+              Expanded(child: text('${r['title']} × $count', size: 13)),
+              text(_tlMoney(_n(r['price']) * count), size: 13, weight: FontWeight.w800),
+              const SizedBox(width: 8),
+              small('−', () => setState(() => cart[_str(r['id'])] = count - 1), ghost: true),
+            ]),
+          button('Charge ${_tlMoney(total)}', () {
+            sales = [{'id': '${DateTime.now().microsecondsSinceEpoch}', 'date': _tlDay(), 'total': total, 'lines': lines.map((l) => '${l.$1['title']} x ${l.$2}').join(', ')}, ...sales];
+            _keep('$rowsKey.sales', sales).then((_) => touched()).then((_) => _tlChanged.value++);
+            setState(cart.clear);
+            say('Bill saved');
+          }),
+          button('Share bill', () => share('$place\n${lines.map((l) => '${l.$1['title']} x ${l.$2} = ${_tlMoney(_n(l.$1['price']) * l.$2)}').join('\n')}\nTotal: ${_tlMoney(total)}'), ghost: true),
+        ], gap: 7)),
+      button('+ Add product', () => open({}), ghost: true),
+      if (rows.isNotEmpty) pills([for (final r in rows) 'Edit ${r['title']}'], '', (x) => open(rows.firstWhere((r) => 'Edit ${r['title']}' == x))),
+    ];
+  }
+
+  List<Widget> statsView() {
+    final numbers = stats;
+    final chart = _str(kind['chart']);
+    final money = _str(kind['money']).isNotEmpty;
+    final by = <String, double>{};
+    for (final r in rows) {
+      final key = _str(r[chart]);
+      if (chart.isEmpty || key.isEmpty) continue;
+      by[key] = (by[key] ?? 0) + (progress.isNotEmpty ? _n(r[progress[0]]) : money ? totalOf(r) : 1);
+    }
+    final groups = (by.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).take(6).toList();
+    final top = groups.fold<double>(1, (s, e) => math.max(s, e.value));
+    Widget number((String, String) n, double size, Color c) => box(Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          FittedBox(fit: BoxFit.scaleDown, child: text(n.$1, size: size, weight: FontWeight.w800, color: c)),
+          muted(n.$2),
+        ]));
+    final label = _str(fields.where((x) => x['key'] == chart).firstOrNull?['label']).toLowerCase();
+    return [
+      text('Insights', size: 24, weight: FontWeight.w800, title: true),
+      if (numbers.isNotEmpty) number(numbers.first, 34, tone),
+      if (numbers.length > 1)
+        Row(children: [
+          for (var i = 1; i < numbers.length; i++) ...[if (i > 1) const SizedBox(width: 10), Expanded(child: number(numbers[i], 21, ink))],
+        ]),
+      if (groups.isNotEmpty) head('By ${label.isEmpty ? 'group' : label}'),
+      for (final e in groups) col([spread(e.key, money ? _tlMoney(e.value) : _tlTrim(e.value), size: 12.5), bar(e.value / top, height: 9)], gap: 4),
+      if (engine == 'pos') head('Recent bills'),
+      if (engine == 'pos' && sales.isEmpty) muted('Bills you charge show here.'),
+      if (engine == 'pos')
+        for (final s in sales.take(20))
+          box(Row(children: [
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [text(_str(s['lines']), size: 12.5), muted(_tlNice(s['date']))])),
+            text(_tlMoney(s['total']), weight: FontWeight.w800),
+          ]), row: true),
+      if (kind['act'] == 'check' && rows.any((r) => r['done'] == true))
+        button('Clear finished', () {
+          if (sure('clear')) saveRows(rows.where((r) => r['done'] != true).toList());
+        }, ghost: true),
+    ];
+  }
+
+  // ---- calculators and makers ----
+
+  Widget title() {
+    final style_ = _str(d['hero']);
+    final row = Row(children: [
+      Icon(_tlIcons[_str(kind['icon'])], size: 23, color: style_ == 'type' ? ink : tone),
+      const SizedBox(width: 9),
+      Expanded(child: text(place, size: 19, weight: FontWeight.w800, color: style_ == 'type' ? ink : tone, title: true)),
+    ]);
+    if (style_ == 'stripe') return Container(padding: const EdgeInsets.only(top: 10), decoration: BoxDecoration(border: Border(top: BorderSide(color: color, width: 7))), child: row);
+    if (style_ == 'type') return Container(padding: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ink, width: 2))), child: row);
+    return row;
+  }
+
+  Widget screen(String top, String big) {
+    final style_ = _str(d['hero']);
+    final loud = style_ == 'gradient' || style_ == 'block';
+    final body = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
+      text(top, size: 13, color: loud ? Colors.white70 : mut, align: TextAlign.right),
+      FittedBox(fit: BoxFit.scaleDown, child: text(big, size: 40, weight: FontWeight.w800, color: loud ? Colors.white : tone, title: true)),
+    ]);
+    if (!loud) return box(body, pad: const EdgeInsets.all(18));
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: style_ == 'block' ? color : null,
+        gradient: style_ == 'block' ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, deep]),
+        borderRadius: BorderRadius.circular(radius),
+        border: style_ == 'block' ? Border.all(color: ink, width: 3) : null,
+      ),
+      child: body,
+    );
+  }
+
+  List<Widget> calcView() {
+    final expr = _str(v['expr']);
+    final history = [for (final h in v['history'] as List? ?? const []) '$h'];
+    void press(String key) {
+      if (key == 'C') {
+        set({'expr': ''});
+      } else if (key == '⌫') {
+        if (expr.isNotEmpty) set({'expr': expr.substring(0, expr.length - 1)});
+      } else if (key == '=') {
+        final out = _tlCalculate(expr);
+        if (out.isNotEmpty) set({'expr': out, 'history': ['$expr = $out', ...history].take(5).toList()});
+      } else if (expr.length < 60) {
+        set({'expr': '$expr$key'});
+      }
+    }
+
+    const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '00', '0', '.', '='];
+    final out = _tlCalculate(expr);
+    return [
+      screen(expr, out.isEmpty ? '0' : out),
+      for (var i = 0; i < keys.length; i += 4)
+        Row(children: [
+          for (var j = i; j < i + 4; j++) ...[
+            if (j > i) const SizedBox(width: 9),
+            Expanded(
+              child: button(keys[j], () => press(keys[j]),
+                  ghost: !const ['÷', '×', '-', '+', '='].contains(keys[j]), fill: RegExp(r'[0-9.]').hasMatch(keys[j]) ? panel : null, tint: RegExp(r'[0-9.]').hasMatch(keys[j]) ? ink : null, height: 56, size: 19, icon: keys[j] == '⌫' ? Icons.backspace_outlined : null),
+            ),
+          ],
+        ]),
+      for (final h in history) text(h, size: 11.5, color: mut, align: TextAlign.right),
+    ];
+  }
+
+  List<Widget> convertView() {
+    final all = (_tlAll['units'] as Map).cast<String, dynamic>();
+    final group = all.containsKey(v['group']) ? _str(v['group']) : 'Length';
+    final table = (all[group] as Map).cast<String, dynamic>();
+    final units = table.keys.toList();
+    final from = units.contains(v['from']) ? _str(v['from']) : units[0];
+    final to = units.contains(v['to']) ? _str(v['to']) : units[1];
+    final value = double.tryParse(v.containsKey('value') ? _str(v['value']) : '1') ?? 0;
+    double result;
+    if (group == 'Temperature') {
+      final c = from == 'Fahrenheit' ? (value - 32) * 5 / 9 : from == 'Kelvin' ? value - 273.15 : value;
+      result = to == 'Fahrenheit' ? c * 9 / 5 + 32 : to == 'Kelvin' ? c + 273.15 : c;
+    } else {
+      result = value * _n(table[from]) / _n(table[to]);
+    }
+    return [
+      pills(all.keys.toList(), group, (g) => set({'group': g})),
+      screen('${_tlTrim(value)} $from =', _tlTrim(result)),
+      text(to, size: 11.5, color: mut, align: TextAlign.center),
+      kept('value', 'Value', type: 'number', start: '1'),
+      muted('From'),
+      pills(units, from, (u) => set({'from': u})),
+      muted('To'),
+      pills(units, to, (u) => set({'to': u})),
+      button('Swap', () => set({'from': to, 'to': from}), ghost: true),
+    ];
+  }
+
+  List<Widget> passwordView() {
+    final length = v['length'] is num ? (v['length'] as num).toInt() : 14;
+    final upper = v['upper'] != false, numbers = v['numbers'] != false, symbols = v['symbols'] != false;
+    final made = _str(v['made']);
+    void make(int n, bool u, bool d_, bool s) {
+      final groups = ['abcdefghijkmnopqrstuvwxyz', if (u) 'ABCDEFGHJKLMNPQRSTUVWXYZ', if (d_) '23456789', if (s) r'!@#$%&*?-_+='];
+      final random = math.Random.secure();
+      final all = groups.join();
+      final out = [for (final g in groups) g[random.nextInt(g.length)]];
+      while (out.length < n) {
+        out.add(all[random.nextInt(all.length)]);
+      }
+      out.shuffle(random);
+      // The password itself is not saved: only the choices.
+      setState(() => v = {...v, 'length': n, 'upper': u, 'numbers': d_, 'symbols': s, 'made': out.join()});
+      _keep('$rowsKey.state', {...v}..remove('made'));
+    }
+
+    final strength = length >= 14 && numbers && symbols ? 'Very strong' : length >= 12 ? 'Strong' : length >= 10 ? 'Fair' : 'Weak';
+    Widget toggle(String label, bool on, VoidCallback tap) => box(spread(label, on ? 'On' : 'Off', second: on ? tone : mut), onTap: tap, row: true);
+    return [
+      screen(made.isEmpty ? 'Tap Generate' : strength, made.isEmpty ? '••••••••••' : made),
+      muted('Length: $length'),
+      Slider(value: length.toDouble(), min: 8, max: 32, divisions: 24, activeColor: color, onChanged: (n) => make(n.round(), upper, numbers, symbols)),
+      toggle('Capital letters', upper, () => make(length, !upper, numbers, symbols)),
+      toggle('Numbers', numbers, () => make(length, upper, !numbers, symbols)),
+      toggle('Symbols', symbols, () => make(length, upper, numbers, !symbols)),
+      button('Generate', () => make(length, upper, numbers, symbols)),
+      if (made.isNotEmpty) button('Copy', () => copy(made), ghost: true),
+      text('Passwords are made on your phone and never sent anywhere.', size: 11.5, color: mut, align: TextAlign.center),
+    ];
+  }
+
+  List<Widget> qrView() {
+    final type = _str(v['qrType']).isEmpty ? 'Link or text' : _str(v['qrType']);
+    final data = switch (type) {
+      'UPI' => _str(v['upi']).isEmpty ? '' : 'upi://pay?pa=${Uri.encodeComponent(_str(v['upi']))}&pn=${Uri.encodeComponent(_str(v['payee']))}${_n(v['amount']) > 0 ? '&am=${_tlTrim(_n(v['amount']))}' : ''}&cu=INR',
+      'Wi-Fi' => _str(v['ssid']).isEmpty ? '' : 'WIFI:T:WPA;S:${v['ssid']};P:${_str(v['wifi'])};;',
+      'Phone' => _str(v['phone']).isEmpty ? '' : 'tel:${v['phone']}',
+      _ => _str(v['text']),
+    };
+    return [
+      box(Column(children: [
+        Container(color: Colors.white, padding: const EdgeInsets.all(8), child: buildQrWidget(data: data, size: 200, fg: Colors.black, bg: Colors.white)),
+        const SizedBox(height: 10),
+        text(data.isEmpty ? 'Type below to make your code' : data, size: 11.5, color: mut, align: TextAlign.center),
+      ])),
+      pills(const ['Link or text', 'UPI', 'Wi-Fi', 'Phone'], type, (t) => set({'qrType': t})),
+      if (type == 'Link or text') kept('text', 'Link or text'),
+      if (type == 'UPI') kept('upi', 'UPI ID'),
+      if (type == 'UPI') kept('payee', 'Name'),
+      if (type == 'UPI') kept('amount', 'Amount (optional)', type: 'number'),
+      if (type == 'Wi-Fi') kept('ssid', 'Wi-Fi name'),
+      if (type == 'Wi-Fi') kept('wifi', 'Wi-Fi password'),
+      if (type == 'Phone') kept('phone', 'Mobile number', type: 'phone'),
+      if (data.isNotEmpty) button('Share the text', () => share(data), ghost: true),
+    ];
+  }
+
+  static const _minutes = {'Focus': 25, 'Short break': 5, 'Long break': 15};
+  String get mode => _minutes.containsKey(v['mode']) ? _str(v['mode']) : 'Focus';
+  int get left {
+    final end = _n(v['end']).toInt();
+    if (end > 0) return math.max(0, ((end - DateTime.now().millisecondsSinceEpoch) / 1000).ceil());
+    return v['left'] is num ? (v['left'] as num).toInt() : _minutes[mode]! * 60;
+  }
+
+  /// The pomodoro redraws every half second while it runs, and moves on when it ends.
+  void watch() {
+    tick?.cancel();
+    if (engine != 'pomodoro' || _n(v['end']) <= 0) return;
+    tick = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      if (!mounted) return;
+      if (left > 0) {
+        setState(() {});
+        return;
+      }
+      tick?.cancel();
+      final today = _tlDay();
+      final done = v['day'] == today ? _n(v['count']).toInt() : 0;
+      final next = mode == 'Focus' ? ((done + 1) % 4 == 0 ? 'Long break' : 'Short break') : 'Focus';
+      SystemSound.play(SystemSoundType.alert);
+      HapticFeedback.vibrate();
+      say('$mode finished');
+      set({'end': 0, 'left': null, 'day': today, 'count': mode == 'Focus' ? done + 1 : done, 'mode': next});
+    });
+  }
+
+  List<Widget> pomodoroView() {
+    final running = _n(v['end']) > 0;
+    final seconds = left;
+    final done = v['day'] == _tlDay() ? _n(v['count']).toInt() : 0;
+    return [
+      pills(_minutes.keys.toList(), mode, (m) {
+        tick?.cancel();
+        set({'mode': m, 'end': 0, 'left': null});
+      }),
+      Center(
+        child: SizedBox(
+          width: 230,
+          height: 230,
+          child: Stack(alignment: Alignment.center, children: [
+            SizedBox(width: 214, height: 214, child: CircularProgressIndicator(value: seconds / (_minutes[mode]! * 60), strokeWidth: 15, color: color, backgroundColor: soft)),
+            Column(mainAxisSize: MainAxisSize.min, children: [
+              text('${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}', size: 50, weight: FontWeight.w800, title: true),
+              muted(mode),
+            ]),
+          ]),
+        ),
+      ),
+      button(running ? 'Pause' : 'Start', () {
+        if (running) {
+          tick?.cancel();
+          set({'end': 0, 'left': seconds});
+        } else {
+          set({'end': DateTime.now().millisecondsSinceEpoch + seconds * 1000, 'left': null});
+          watch();
+        }
+      }),
+      button('Reset', () {
+        tick?.cancel();
+        set({'end': 0, 'left': null});
+      }, ghost: true),
+      box(spread('Focus sessions today', '$done', second: tone)),
+    ];
+  }
+
+  List<Widget> emiView() {
+    String value(String key, String start) => v.containsKey(key) ? _str(v[key]) : start;
+    final amount = double.tryParse(value('amount', '500000')) ?? 0;
+    final rate = (double.tryParse(value('rate', '9.5')) ?? 0) / 1200;
+    final months = ((double.tryParse(value('years', '5')) ?? 0) * 12).round();
+    var emi = 0.0;
+    if (amount > 0 && months > 0) {
+      final grow = math.pow(1 + rate, months).toDouble();
+      emi = rate > 0 ? amount * rate * grow / (grow - 1) : amount / months;
+    }
+    final total = emi * months;
+    return [
+      screen('Monthly EMI', _tlMoney(emi)),
+      kept('amount', 'Loan amount', type: 'number', start: '500000'),
+      kept('rate', 'Interest % a year', type: 'number', start: '9.5'),
+      kept('years', 'Years', type: 'number', start: '5'),
+      box(col([
+        bar(total > 0 ? amount / total : 0, height: 12),
+        spread('Principal', _tlMoney(amount)),
+        spread('Total interest', _tlMoney(total - amount)),
+        spread('Total payable', _tlMoney(total)),
+        spread('Months', '$months'),
+      ], gap: 8)),
+    ];
+  }
+
+  List<Widget> resumeView() {
+    final cv = (v['cv'] as Map? ?? {}).cast<String, dynamic>();
+    final editing = v['editing'] != false || _str(cv['title']).isEmpty;
+    if (editing) {
+      return [
+        for (final x in fields) input('cv ${x['key']}', _str(x['label']), type: _str(x['type']), start: _str(cv[x['key']])),
+        button('Show my resume', () {
+          final next = <String, dynamic>{for (final x in fields) _str(x['key']): ctl('cv ${x['key']}').text.trim()};
+          if (_str(next['title']).isEmpty) {
+            say('Write your name');
+            return;
+          }
+          set({'cv': next, 'editing': false});
+        }),
+      ];
+    }
+    List<String> lines(String key, [String by = '\n']) => _str(cv[key]).split(by).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+    final contact = ['phone', 'email', 'city'].map((k) => _str(cv[k])).where((x) => x.isNotEmpty).join(' · ');
+    Widget section(String name, List<String> list) => col([
+          Container(padding: const EdgeInsets.only(bottom: 3, top: 8), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))), child: text(name, size: 11.5, weight: FontWeight.w800, color: tone)),
+          for (final x in list) text('• $x', size: 12.5),
+        ], gap: 4);
+    final plain = [_str(cv['title']), _str(cv['role']), contact, '', _str(cv['summary']), '', 'EXPERIENCE', ...lines('experience'), '', 'EDUCATION', ...lines('education'), '', 'SKILLS', _str(cv['skills'])].join('\n');
+    return [
+      box(
+          col([
+            text(_str(cv['title']), size: 24, weight: FontWeight.w800, title: true),
+            text(_str(cv['role']), weight: FontWeight.w700, color: tone),
+            muted(contact),
+            text(_str(cv['summary']), size: 12.5),
+            if (lines('experience').isNotEmpty) section('EXPERIENCE', lines('experience')),
+            if (lines('education').isNotEmpty) section('EDUCATION', lines('education')),
+            if (lines('skills', ',').isNotEmpty) section('SKILLS', lines('skills', ',')),
+          ], gap: 4),
+          pad: const EdgeInsets.all(18)),
+      button('Edit', () => set({'editing': true})),
+      button('Share', () => share(plain), ghost: true),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final children = widget.stats
+        ? statsView()
+        : switch (engine) {
+            'list' => listView(),
+            'pos' => posView(),
+            _ => [
+                title(),
+                ...switch (engine) {
+                  'calc' => calcView(),
+                  'convert' => convertView(),
+                  'password' => passwordView(),
+                  'qr' => qrView(),
+                  'pomodoro' => pomodoroView(),
+                  'emi' => emiView(),
+                  _ => resumeView(),
+                },
+              ],
+          };
+    return col([...children, if (!widget.stats && AppData.instance.hasServer) account()]);
+  }
+}

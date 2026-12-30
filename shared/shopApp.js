@@ -8,7 +8,7 @@ import { shopSample } from './shopSample.js';
 export const SHOP_KINDS = {
   grocery: ['grocery kirana sabzi vegetable fruit supermarket ration dairy', '#15803D'],
   jewellery: ['jewellery jewelry jeweller jeweler ornament bangle', '#A16207'],
-  fashion: ['fashion cloth kapda garment boutique saree shoe footwear dress apparel wear', '#BE185D'],
+  fashion: ['fashion cloth clothing kapda garment boutique saree shoe footwear dress apparel wear', '#BE185D'],
   electronics: ['electronic mobile phone laptop gadget appliance computer', '#1D4ED8'],
   food: ['food bakery cake sweet mithai restaurant tiffin meal pizza', '#C2410C'],
   beauty: ['beauty cosmetic makeup skin salon perfume', '#7C3AED'],
@@ -30,9 +30,11 @@ export function isShopPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   // Shops that sell a service or only keep accounts are not online stores.
   if (/\b(booking|appointment|billing|invoice|attendance|khata|inventory only|salon|barber|parlou?r|repair|tailor|garage|laundry)\b/.test(s)) return false;
-  return /\b(e-?commerce|online (shop|store)|online (shopping|selling)|shopping (app|cart)|(shop|store|dukaan|dukan) (app|application)|sell(ing)?\b.{0,40}\bonline)\b/.test(s)
+  return /\b(pharmacy|chemist)\b.{0,20}\b(app|application)\b/.test(s)
+    || /\b(e-?commerce|online (shop|store)|online (shopping|selling)|shopping (app|cart)|(shop|store|dukaan|dukan) (app|application)|sell(ing)?\b.{0,40}\bonline)\b/.test(s)
     || /\b(kirana|grocery|sabzi|vegetable|clothing|cloth|fashion|boutique|saree|shoe|footwear|electronics|mobile|furniture|cosmetic|jewell?ery|sweet|bakery|book|toy|gift)s?\b.{0,20}\b(shop|store|dukaan|dukan)\b/.test(s)
     // "my store", "meri dukaan", "dukaan ke liye app"
+    || /\b(clothing|jewell?ery|electronics) store\b/.test(s)
     || /\b(my|our|meri|mera|mere|apni|apna|apne|hamari|hamara)\b.{0,20}\b(shop|store|dukaan|dukan)\b/.test(s)
     || /\b(dukaan|dukan)\b.{0,20}\b(app|application)\b/.test(s)
     // "sell shoes", "an app to sell my products", "saree bechne ka app"
