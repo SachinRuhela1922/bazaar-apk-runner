@@ -18,6 +18,12 @@ const _hxRoles = {'user': 'Patient', 'doctor': 'Doctor', 'reception': 'Reception
 const _hxIcons = {
   'cal': Icons.calendar_today_outlined, 'steth': Icons.medical_services_outlined, 'user': Icons.person_outline, 'clock': Icons.schedule, 'file': Icons.description_outlined,
   'pill': Icons.medication_outlined, 'flask': Icons.science_outlined, 'heart': Icons.favorite_border, 'chart': Icons.bar_chart, 'bill': Icons.receipt_long_outlined,
+  'dumb': Icons.fitness_center, 'qr': Icons.qr_code_2, 'food': Icons.restaurant_outlined, 'card': Icons.credit_card, 'flame': Icons.local_fire_department_outlined,
+  'drop': Icons.water_drop_outlined, 'bell': Icons.notifications_none, 'chat': Icons.chat_bubble_outline, 'box': Icons.inventory_2_outlined,
+  'gift': Icons.card_giftcard,
+  'bed': Icons.bed_outlined,
+  'key': Icons.key_outlined,
+  'out': Icons.logout,
   'walk': Icons.directions_walk, 'phone': Icons.call_outlined, 'team': Icons.group_outlined, 'star': Icons.star_border_rounded,
 };
 const _hxLinks = {
@@ -178,6 +184,10 @@ class _ClinicState extends State<_Clinic> {
 
   String get view => widget.view;
   Color get color => widget.color;
+  /// Text on the accent colour and on the hero card; the gym's lime needs dark text.
+  Color get onAccent => Colors.white;
+  Color get onHero => Colors.white;
+  List<Widget> get listHead => const [];
   ({List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line}) get skin => _hxSkins[widget.look] ?? _hxSkins['care']!;
   _HxRow get config => _hxViewOf(view) ?? const {};
   String get role => _str(me?['role']).isEmpty ? 'user' : _str(me?['role']);
@@ -417,9 +427,9 @@ class _ClinicState extends State<_Clinic> {
           Padding(
             padding: const EdgeInsets.all(19),
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: center ? CrossAxisAlignment.center : CrossAxisAlignment.start, children: [
-              text(small.toUpperCase(), size: 11, ink: Colors.white70, weight: FontWeight.w700),
+              text(small.toUpperCase(), size: 11, ink: onHero.withValues(alpha: 0.75), weight: FontWeight.w700),
               const SizedBox(height: 5),
-              text(title, size: 21, weight: FontWeight.w800, ink: Colors.white, align: center ? TextAlign.center : TextAlign.start),
+              text(title, size: 21, weight: FontWeight.w800, ink: onHero, align: center ? TextAlign.center : TextAlign.start),
               ...extra,
               const SizedBox(width: double.infinity),
             ]),
@@ -436,7 +446,7 @@ class _ClinicState extends State<_Clinic> {
         ? OutlinedButton(onPressed: busy ? null : onTap, style: OutlinedButton.styleFrom(foregroundColor: ink ?? skin.ink, backgroundColor: skin.card, side: BorderSide(color: skin.line, width: 1.5), shape: shape, minimumSize: size, padding: pad), child: child)
         : FilledButton(
             onPressed: busy ? null : onTap,
-            style: FilledButton.styleFrom(backgroundColor: ink ?? color, foregroundColor: Colors.white, shape: shape, minimumSize: size, padding: pad, elevation: onTap == null ? 0 : 5, shadowColor: color.withValues(alpha: 0.45)),
+            style: FilledButton.styleFrom(backgroundColor: ink ?? color, foregroundColor: onAccent, shape: shape, minimumSize: size, padding: pad, elevation: onTap == null ? 0 : 5, shadowColor: color.withValues(alpha: 0.45)),
             child: child,
           );
   }
@@ -965,6 +975,7 @@ class _ClinicState extends State<_Clinic> {
     }
 
     return col([
+      ...listHead,
       if (group != null) chips([('', 'All'), for (final v in group['values'] as List) ('$v', '$v')], chip, (v) => chip = v),
       if (form != null && (form['roles'] as List).contains(role) && !(form['single'] == true && all.isNotEmpty))
         if (adding)
@@ -977,7 +988,7 @@ class _ClinicState extends State<_Clinic> {
                 clear();
                 adding = true;
               })),
-      if (all.length > 6) TextField(onChanged: (v) => setState(() => search = v), decoration: deco('Search'), style: TextStyle(fontSize: 13, color: skin.ink)),
+      if (config['find'] == true || all.length > 6) TextField(onChanged: (v) => setState(() => search = v), decoration: deco('Search'), style: TextStyle(fontSize: 13, color: skin.ink)),
       if (!ready && AppData.instance.hasBackend) empty('clock', 'Loading') else if (shown.isEmpty) empty(_str(config['icon']), _str(config['empty'] ?? 'Nothing here yet')),
       for (final row in shown)
         () {
@@ -995,7 +1006,7 @@ class _ClinicState extends State<_Clinic> {
                 child: col([
                   Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Expanded(child: text(_hxFill(config['head'], row), size: 14, weight: FontWeight.w800)),
-                    if (label.isNotEmpty) badge(label == 'user' ? 'patient' : label, _hxTones[label] ?? color),
+                    if (label.isNotEmpty) badge(label == 'user' ? _str(config['userBadge'] ?? 'patient') : label, _hxTones[label] ?? color),
                   ]),
                   sub(_hxFill(config['sub'], row)),
                 ], gap: 2),

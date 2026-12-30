@@ -88,6 +88,8 @@ class BuiltApp extends StatelessWidget {
       ),
       darkTheme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: primary, primary: primary, secondary: accent, brightness: Brightness.dark),
+        // A dark design's own background; a light colour left over from light mode is not used.
+        scaffoldBackgroundColor: hexColor(design['surface'], Colors.white).computeLuminance() < 0.06 ? hexColor(design['surface'], Colors.black) : null,
         fontFamily: fontFam,
         useMaterial3: true,
       ),

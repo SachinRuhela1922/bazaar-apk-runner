@@ -16,6 +16,9 @@
 import { COACHING_VIEWS } from './coachingViews.js';
 import { SALON_SCREENS, SALON_VIEWS } from './salonViews.js';
 import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
+import { GYM_SCREENS, GYM_VIEWS } from './gymViews.js';
+import { RESTO_SCREENS, RESTO_VIEWS } from './restoViews.js';
+import { HOTEL_SCREENS, HOTEL_VIEWS } from './hotelViews.js';
 import { COUNTRIES, CURRENCIES } from './countries.js';
 import { ICON_NAMES } from './icons.js';
 
@@ -66,6 +69,12 @@ const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], [
 const PREVIEW_AS = () => ({ type: 'select', options: [['user', 'Student'], ['teacher', 'Teacher'], ['parent', 'Parent'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const CLINIC_LOOK = () => ({ type: 'select', options: [['care', 'Care blue'], ['calm', 'Calm teal'], ['night', 'Night']], default: 'care', label: 'Design' });
 const CLINIC_AS = () => ({ type: 'select', options: [['user', 'Patient'], ['doctor', 'Doctor'], ['reception', 'Reception'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const GYM_LOOK = () => ({ type: 'select', options: [['volt', 'Volt'], ['ember', 'Ember'], ['pulse', 'Pulse light']], default: 'volt', label: 'Design' });
+const GYM_AS = () => ({ type: 'select', options: [['user', 'Member'], ['trainer', 'Trainer'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const RESTO_LOOK = () => ({ type: 'select', options: [['saffron', 'Saffron'], ['olive', 'Olive light'], ['wine', 'Wine']], default: 'saffron', label: 'Design' });
+const RESTO_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['waiter', 'Waiter'], ['kitchen', 'Kitchen'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const HOTEL_LOOK = () => ({ type: 'select', options: [['lake', 'Lake'], ['dusk', 'Dusk'], ['stone', 'Rose stone']], default: 'lake', label: 'Design' });
+const HOTEL_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['desk', 'Front desk'], ['housekeeping', 'Housekeeping'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const SALON_LOOK = () => ({ type: 'select', options: [['rose', 'Rose luxe'], ['noir', 'Black gold'], ['sage', 'Sage spa']], default: 'rose', label: 'Design' });
 const SALON_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['stylist', 'Stylist'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const MONEY_LOOK = () => ({ type: 'select', options: [['vault', 'Vault'], ['passbook', 'Passbook'], ['rings', 'Rings'], ['blocks', 'Blocks']], default: 'vault', label: 'Design' });
@@ -1843,6 +1852,15 @@ export const COMPONENTS = {
   /* ---- Clinic: these work with the fixed clinic backend (clinicBackend.js) ---- */
   hxhome: { group: 'clinic', label: 'Clinic home', fields: { look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
   hxview: { group: 'clinic', label: 'Clinic screen', fields: { view: { type: 'select', options: [...Object.entries({ ...CLINIC_SCREENS, book: { title: 'Book a visit' }, write: { title: 'Prescription' }, ...CLINIC_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'doctors', label: 'Screen' }, look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
+  /* ---- Gym: these work with the fixed gym backend (gymBackend.js) ---- */
+  gxhome: { group: 'gym', label: 'Gym home', fields: { gym: { type: 'text', max: 60, default: 'IronPeak Gym', label: 'Gym name' }, look: GYM_LOOK(), color: COLOR(), as: GYM_AS() } },
+  gxview: { group: 'gym', label: 'Gym screen', fields: { view: { type: 'select', options: [...Object.entries({ ...GYM_SCREENS, ...GYM_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'workout', label: 'Screen' }, look: GYM_LOOK(), color: COLOR(), as: GYM_AS() } },
+  /* ---- Restaurant: these work with the fixed restaurant backend (restoBackend.js) ---- */
+  rshome: { group: 'resto', label: 'Restaurant home', fields: { place: { type: 'text', max: 60, default: 'Saffron Table', label: 'Restaurant name' }, look: RESTO_LOOK(), color: COLOR(), as: RESTO_AS() } },
+  rsview: { group: 'resto', label: 'Restaurant screen', fields: { view: { type: 'select', options: [...Object.entries({ ...RESTO_SCREENS, ...RESTO_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'menu', label: 'Screen' }, look: RESTO_LOOK(), color: COLOR(), as: RESTO_AS() } },
+  /* ---- Hotel: these work with the fixed hotel backend (hotelBackend.js) ---- */
+  hthome: { group: 'hotel', label: 'Hotel home', fields: { place: { type: 'text', max: 60, default: 'Aravali House', label: 'Hotel name' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
+  htview: { group: 'hotel', label: 'Hotel screen', fields: { view: { type: 'select', options: [...Object.entries({ ...HOTEL_SCREENS, ...HOTEL_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'rooms', label: 'Screen' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
   /* ---- Salon and spa: these work with the fixed salon backend (salonBackend.js) ---- */
   sxhome: { group: 'salon', label: 'Salon home', fields: { look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
   sxview: { group: 'salon', label: 'Salon screen', fields: { view: { type: 'select', options: [...Object.entries({ ...SALON_SCREENS, book: { title: 'Book a visit' }, ...SALON_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'services', label: 'Screen' }, look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
@@ -3045,7 +3063,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['gym', 'Gym'], ['resto', 'Restaurant'], ['hotel', 'Hotel'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 
