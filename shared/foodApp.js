@@ -1,6 +1,7 @@
 // Builds a complete food delivery app (screens) for the fixed backend in foodBackend.js.
 // A prompt picks the colour and design. Screens differ in layout; the API names never do.
 import { defaultProps } from './components.js';
+import { KINDS, kindLook } from './kinds.js';
 import { foodSample } from './foodSample.js';
 
 /** The ready designs: each lays the same app out differently. */
@@ -20,6 +21,8 @@ export function isFoodPrompt(prompt) {
   return /\b(food|meal|tiffin|restaurant|pizza|biryani|khana|cafe|dhaba)s?\b.{0,30}\b(deliver(y|ing)?|order(ing)?|mang(wana|ane|wane))\b/.test(s)
     || /\b(deliver(y|ing)?|order(ing)?)\b.{0,20}\b(food|meals?|tiffin|khana)\b/.test(s)
     || /\b(zomato|swiggy|uber ?eats|foodpanda)\b/.test(s)
+    // a food brand by name: "pizza app", "tiffin service app" (a shop of it is an online shop)
+    || (/\b(pizza|pizzeria|tiffin|dabba|biryani|biriyani|cake|bakery)\b.{0,20}\b(app|application)\b/.test(s) && !/\b(shop|store|dukaan|dukan)\b/.test(s))
     || /(फूड डिलीवरी|खाना (डिलीवरी|ऑर्डर)|توصيل (الطعام|طعام))/.test(s);
 }
 
@@ -32,15 +35,19 @@ export function readFoodPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = FOOD_LOOKS.find((l) => new RegExp(`\\b${l.id} design\\b`).test(low))?.id || wantedLook(low);
-  return { name: named?.[1].trim() || '', color: COLOURS[colour] || FOOD_LOOKS.find((l) => l.id === look).color, look };
+  // A brand only when the words name exactly one: "pizza and biryani delivery" is a marketplace.
+  const brands = KINDS.food.filter((k) => new RegExp(`\\b(${k.words})\\b`).test(low));
+  const brand = brands.length === 1 ? brands[0] : null;
+  const look = FOOD_LOOKS.find((l) => new RegExp(`\\b${l.id} design\\b`).test(low))?.id || brand?.base || wantedLook(low);
+  return { name: named?.[1].trim() || '', color: COLOURS[colour] || brand?.color || FOOD_LOOKS.find((l) => l.id === look).color, look, ...(brand && { kind: brand.id }) };
 }
 
-export function buildFoodApp({ name = 'My Food', color, look: design = 'spice' } = {}) {
+export function buildFoodApp({ name = 'My Food', color, look: design = 'spice', kind = '' } = {}) {
+  const brand = kindLook('food', kind);
   const look = FOOD_LOOKS.some((l) => l.id === design) ? design : 'spice';
-  const theme = color || FOOD_LOOKS.find((l) => l.id === look).color;
+  const theme = color || brand?.color || FOOD_LOOKS.find((l) => l.id === look).color;
   let n = 0;
-  const c = (type, props = {}) => ({ id: `fd-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...(type.startsWith('fd') ? { look } : {}), ...props } });
+  const c = (type, props = {}) => ({ id: `fd-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...(type.startsWith('fd') ? { look, ...(brand && { kind }) } : {}), ...props } });
   const bar = (title, more = {}) => c('appbar', { text: title, style: 'premium', ...more });
   const text = (t, style = 'body') => c('text', { text: t, style });
   const go = (screen) => ({ type: 'screen', screen, url: '' });
@@ -69,6 +76,9 @@ export function buildFoodApp({ name = 'My Food', color, look: design = 'spice' }
     bistro: [offers(), dishes('popular', "Chef's favourites", { max: 4 }), cuisines(), places('all', 'Our kitchens'), cartbar()],
     pop: [cuisines(), offers(), dishes('popular', 'Trending now', { max: 6 }), places('all', 'Pick a place'), cartbar()],
   }[look];
+
+  // One brand's home: its own header, menu sections, best sellers and kitchen.
+  if (brand) home.splice(0, home.length, c('fdoffers', { header: true }), cuisines(), dishes('popular', 'Best sellers', { max: 8 }), places('all', 'Our kitchen'), cartbar());
 
   const restaurantFields = (api, label) => [
     input('Restaurant name', 'name', { required: true }), photo('image', 'Cover photo'), input('Cuisines (like Pizza, Chinese)', 'cuisines'), input('Address', 'address'),
@@ -153,7 +163,9 @@ export function buildFoodApp({ name = 'My Food', color, look: design = 'spice' }
     screen('admin-contact', 'Contact details', [bar('Contact details'), text('Shown to customers on the Help screen. Save once.', 'caption'),
       input('Phone', 'phone', { keyboard: 'phone' }), input('WhatsApp', 'whatsapp', { keyboard: 'phone' }), input('Email', 'email', { keyboard: 'email' }), input('Address', 'address'), button('Save', save('setting_add', 'admin'))], 'admin'),
   ];
-  return { theme: { primary: theme }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  // The food screens are drawn for a light page, so no dark mode button.
+  const light = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
+  return { theme: { primary: theme }, design: light, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
 
 /** The navbar tabs of a design: [screen id, icon]. */
@@ -166,6 +178,9 @@ export const foodTabs = (look) => ({
 
 /** The design an app was made with. */
 export const foodLook = (schema) => (schema?.screens || []).flatMap((s) => s.components || []).find((c) => c.type === 'fdcart')?.props?.look || 'spice';
+
+/** The brand an app was made for, so its backend starts with that menu. '' for a marketplace. */
+export const foodKind = (schema) => (schema?.screens || []).flatMap((s) => s.components || []).find((c) => c.type === 'fdcart')?.props?.kind || '';
 
 /** True for an app made by buildFoodApp: it wants the food backend. */
 export const isFoodApp = (schema) => (schema?.screens || []).some((s) => s.components?.some((c) => c.type === 'fdcart'));

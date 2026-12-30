@@ -98,7 +98,7 @@ class _FoodState extends State<_Food> {
   }
 
   List<String> get _needs => switch (type) {
-        'fdoffers' => ['banner_list'],
+        'fdoffers' => ['banner_list', if (_b(widget.p, 'header', false)) 'dishes'],
         'fdcoupons' => ['offers'],
         'fdcuisines' => ['cat_list'],
         'fdrestaurants' => ['restaurant_list', 'favorite_mine'],
@@ -650,7 +650,20 @@ class _FoodState extends State<_Food> {
     return stack([heading(look == 'quick' ? 'Categories' : "What's on your mind?"), look == 'quick' ? grid(items, 4, 7) : across(items)]);
   }
 
+  /// The header of a food brand's home, in place of the offer banners.
+  Widget brandTop(_Kind brand) {
+    final offer = rows('banner_list').firstOrNull;
+    final image = _str(offer?['image']);
+    final best = [...rows('dishes')]..sort((a, b) => (b['bestseller'] == true ? 1 : 0) - (a['bestseller'] == true ? 1 : 0));
+    return _kindTop(image.isEmpty ? brand : _Kind({...brand.map, 'photos': [image, ...brand.photos.skip(1)]}),
+        bare: true, accent: color, name: '', place: '', listTitle: 'Favourites', onCta: () => go('search'), onProfile: () {},
+        note: offer == null ? null : (title: _str(offer['title']), sub: 'Tap to see the menu', onTap: () => go('search')),
+        rows: [for (final d in best.take(4)) (title: _str(d['name']), sub: _str(d['section']), price: _money(d['price']), photo: _str(d['image']), onTap: () => open('dish', 'dish', d))]);
+  }
+
   Widget offers() {
+    final brand = _b(widget.p, 'header', false) ? _kindOf('food', _s(widget.p, 'kind', '')) : null;
+    if (brand != null) return brandTop(brand);
     final banners = rows('banner_list');
     if (banners.isEmpty) return const SizedBox.shrink();
     final tall = look == 'bistro' ? 190.0 : look == 'quick' ? 104.0 : 150.0;
@@ -775,7 +788,7 @@ class _FoodState extends State<_Food> {
               ]),
               Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
                 rating(r['rating']),
-                label('${_n(r['rating_count']).round()} ratings · ${_n(r['time_min']).round()} min · ${_fdMoney(r['cost_for_two'])} for two', size: 12, ink: ink),
+                label('${_n(r['rating_count']) > 0 ? '${_n(r['rating_count']).round()} ratings' : 'New'} · ${_n(r['time_min']).round()} min · ${_fdMoney(r['cost_for_two'])} for two', size: 12, ink: ink),
               ]),
               if (_str(r['offer']).isNotEmpty) label('🏷 ${_str(r['offer'])}', size: 12, weight: FontWeight.w800, ink: pop ? Colors.white : color),
               if (r['closed'] == true) label('Closed now. You cannot order yet.', size: 12, weight: FontWeight.w800, ink: _shopRed),

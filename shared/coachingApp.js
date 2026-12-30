@@ -1,18 +1,23 @@
 // Builds a complete coaching / school app (screens) for the fixed backend in coachingBackend.js.
 import { defaultProps } from './components.js';
+import { kindIn, kindLooks, kindName, kindOfSchema } from './kinds.js';
 import { COACHING_VIEWS } from './coachingViews.js';
 
 export const COACHING_LOOKS = [
   { id: 'aurora', label: 'Aurora', hint: 'Bright violet, glowing cards', color: '#5B4CF5' },
   { id: 'emerald', label: 'Emerald', hint: 'Calm green campus', color: '#0B8F6B' },
   { id: 'midnight', label: 'Midnight gold', hint: 'Deep navy with gold', color: '#B7791F' },
+  ...kindLooks('coaching'),
 ];
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#EA580C', black: '#111827', teal: '#0F766E' };
 
 /** True when someone asks for an app to run a school, coaching or tuition. */
 export function isCoachingPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
+  // "college community app" is a social app, not a class or a gym.
+  if (/\bcommunity\b(?! (college|hall|cent(er|re)))|\bsocial (media|network|app)\b/.test(s)) return false;
   if (/\b(shop|store|food|delivery|game|chat app|social)\b/.test(s)) return false;
+  if (/\b(computer (institute|class(es)?)|(music|dance) (class(es)?|academy|school)|tuition|coaching)\b/.test(s)) return true;
   return /\b(coaching|tuition|school|institute|academy|college)\b.{0,40}\b(app|management|erp|system)\b/.test(s)
     || /\b(app|management|erp)\b.{0,40}\b(coaching|tuition|school|institute|academy|coaching class(es)?)\b/.test(s)
     || /\b(student|attendance|fees) management\b/.test(s)
@@ -24,8 +29,8 @@ export function readCoachingPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = COACHING_LOOKS.find((l) => new RegExp(`\\b${l.id}\\b`).test(low))?.id
-    || (/\b(school|play ?school|kids)\b/.test(low) ? 'emerald' : /\b(premium|gold|jee|neet|upsc)\b/.test(low) ? 'midnight' : 'aurora');
+  const look = kindIn('coaching', low) || (COACHING_LOOKS.find((l) => new RegExp(`\\b${l.id}\\b`).test(low))?.id
+    || (/\b(school|play ?school|kids)\b/.test(low) ? 'emerald' : /\b(premium|gold|jee|neet|upsc)\b/.test(low) ? 'midnight' : 'aurora'));
   return { name: named?.[1].trim() || '', color: COLOURS[colour] || COACHING_LOOKS.find((l) => l.id === look).color, look };
 }
 
@@ -43,7 +48,7 @@ export function buildCoachingApp({ name = 'My Academy', color, look: design = 'a
   const view = (id, title) => screen(id, title, [bar(title), c('cxview', { view: id })]);
 
   const screens = [
-    screen('home', 'Home', [bar(name, { subtitle: 'Learn. Practise. Grow.' }), c('cxhome')]),
+    screen('home', 'Home', [...(kindName('coaching', look) ? [] : [bar(name, { subtitle: 'Learn. Practise. Grow.' })]), c('cxhome', { place: name })]),
     ...Object.entries(COACHING_VIEWS).map(([id, v]) => view(id, v.title)),
     screen('mark', 'Take attendance', [bar('Take attendance'), c('cxview', { view: 'mark' })]),
     screen('take', 'Test', [bar('Test'), c('cxview', { view: 'take' })]),
@@ -58,8 +63,12 @@ export function buildCoachingApp({ name = 'My Academy', color, look: design = 'a
       input('Email', 'email', { keyboard: 'email', required: true }), button('Send code', { type: 'forgot' }, 'outlined'),
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
   ];
-  return { theme: { primary: theme }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  const kind = COACHING_LOOKS.find((l) => l.id === look && l.layout);
+  return { theme: { primary: theme, ...(kind && { surface: kind.surface }) }, ...(kind && { design: { mode: 'light', allowToggle: false, surface: kind.surface, cardBg: kind.card, textColor: kind.ink, radius: 16, font: 'sans' } }), screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
+
+/** The kind an app was made as, so its backend starts with that kind's data. '' for the plain designs. */
+export const coachingKind = (schema) => kindOfSchema('coaching', schema, 'cxhome');
 
 /** The navbar tabs: [screen id, icon]. */
 export const coachingTabs = () => [['home', 'home'], ['batches', 'clock'], ['tests', 'sparkles'], ['notices', 'chat'], ['profile', 'person']];

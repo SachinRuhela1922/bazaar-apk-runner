@@ -9,7 +9,8 @@ const _hxRed = Color(0xFFE8365A);
 const _hxGreen = Color(0xFF12A36B);
 const _hxAmber = Color(0xFFD07F00);
 const _hxTones = {'Done': _hxGreen, 'Paid': _hxGreen, 'Available': _hxGreen, 'Report ready': _hxGreen, 'With doctor': Color(0xFF1F5EFF), 'Booked': _hxAmber, 'Waiting': _hxAmber, 'Unpaid': _hxAmber, 'Cancelled': _hxRed, 'On leave': _hxRed, 'Low': _hxRed};
-const _hxSkins = {
+final _hxSkins = {
+  for (final k in _kindsOf('clinic')) k.id: (hero: k.hero, soft: k.c('soft'), card: k.c('card'), ink: k.c('ink'), mut: k.c('mut'), line: k.c('line')),
   'care': (hero: [Color(0xFF0B2A8F), Color(0xFF1F5EFF), Color(0xFF38BDF8)], soft: Color(0xFFEAF1FF), card: Color(0xFFFFFFFF), ink: Color(0xFF0C1633), mut: Color(0xFF6B7694), line: Color(0xFFE7EBF5)),
   'calm': (hero: [Color(0xFF043B37), Color(0xFF0B8A7A), Color(0xFF5EDBB8)], soft: Color(0xFFE0F5F1), card: Color(0xFFFFFFFF), ink: Color(0xFF072B27), mut: Color(0xFF607C78), line: Color(0xFFDFEDEA)),
   'night': (hero: [Color(0xFF1B1F4D), Color(0xFF4650C8), Color(0xFF8B5CF6)], soft: Color(0xFF1F2547), card: Color(0xFF151A30), ink: Color(0xFFEEF0FF), mut: Color(0xFF8E96BC), line: Color(0xFF252B47)),
@@ -51,7 +52,7 @@ _HxRow? _hxAppt;
 Widget? _clinicLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
   if (type != 'hxhome' && type != 'hxview') return null;
   final view = type == 'hxhome' ? 'home' : _s(p, 'view', 'doctors');
-  return _Clinic(key: ValueKey('hx $view'), view: view, look: _s(p, 'look', 'care'), env: env, color: _c(p, 'color') ?? primary);
+  return _Clinic(key: ValueKey('hx $view'), view: view, look: _s(p, 'look', 'care'), env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
 }
 
 String _hxFill(Object? template, _HxRow row) {
@@ -163,8 +164,8 @@ class _HxLine extends CustomPainter {
 }
 
 class _Clinic extends StatefulWidget {
-  const _Clinic({super.key, required this.view, required this.look, required this.env, required this.color});
-  final String view, look;
+  const _Clinic({super.key, required this.view, required this.look, required this.env, required this.color, this.place = ''});
+  final String view, look, place;
   final LeafEnv env;
   final Color color;
   @override
@@ -577,9 +578,12 @@ class _ClinicState extends State<_Clinic> {
           padding: const EdgeInsets.only(top: 10),
           child: FilledButton(onPressed: () => go(to), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF0B2A6F)), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5))),
         );
+    final kind = role == 'user' ? _kindOf('clinic', widget.look) : null;
     return col([
-      col([text('Hi, ${first.isEmpty ? 'there' : first}', size: 19, weight: FontWeight.w800), sub(role == 'user' ? 'How are you feeling today?' : _hxRoles[role] ?? '')], gap: 0),
-      if (role == 'user')
+      if (kind == null) col([text('Hi, ${first.isEmpty ? 'there' : first}', size: 19, weight: FontWeight.w800), sub(role == 'user' ? 'How are you feeling today?' : _hxRoles[role] ?? '')], gap: 0),
+      if (kind != null)
+        _kindTop(kind, accent: color, name: first.isEmpty ? 'there' : first, onProfile: () => go('profile'), place: widget.place.isEmpty ? kind.s('name') : widget.place, listTitle: 'Our doctors', onCta: () => go('doctors'), note: next == null ? null : (title: 'Token ${next['token']} with ${next['doctorname']}', sub: 'Tap to track your turn', onTap: () => go('queue')), rows: [for (final r in doctors) (title: _str(r['name']), sub: _str(r['speciality']), price: _hxMoney(r['fee']), photo: '', onTap: () => go('doctors'))])
+      else if (role == 'user')
         hero(next != null ? 'Upcoming visit' : 'Need a doctor?', next != null ? '${next['doctorname']} · ${next['day'] == now ? 'Today' : _hxNice(next['day'])} ${next['slot']}' : 'Book in under a minute', [
           text(next != null ? 'Your token is ${next['token']}' : 'No more waiting in line', size: 12.5, ink: Colors.white),
           white(next != null ? 'Track my turn' : 'Book appointment', next != null ? 'queue' : 'doctors'),

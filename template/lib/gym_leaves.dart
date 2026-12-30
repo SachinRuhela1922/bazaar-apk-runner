@@ -3,7 +3,8 @@
 part of 'leaves.dart';
 
 const _gxFlows = {'member_list', 'checkin_list', 'payment_list', 'workout_list', 'diet_list', 'measure_list', 'msg_list', 'water_list', 'booking_list', 'session_list'};
-const _gxLooks = {
+final _gxLooks = {
+  for (final k in _kindsOf('gym')) k.id: (accent: k.c('accent'), base: k.c('color'), surface: k.c('surface'), hero: k.hero, soft: k.c('soft'), card: k.c('card'), ink: k.c('ink'), mut: k.c('mut'), line: k.c('line')),
   'volt': (accent: Color(0xFFC6F432), base: Color(0xFF4D7C0F), surface: Color(0xFF0B0D0C), hero: [Color(0xFFC6F432), Color(0xFF7BDB3B), Color(0xFF22B573)], soft: Color(0xFF232B14), card: Color(0xFF161A18), ink: Color(0xFFF4F7F2), mut: Color(0xFF8D968F), line: Color(0xFF252B27)),
   'ember': (accent: Color(0xFFFF5A36), base: Color(0xFFE0421F), surface: Color(0xFF100B0C), hero: [Color(0xFF8E0E2E), Color(0xFFFF4B2B), Color(0xFFFF9A3C)], soft: Color(0xFF35191A), card: Color(0xFF1C1315), ink: Color(0xFFFFF4F1), mut: Color(0xFFA08C8C), line: Color(0xFF2F2023)),
   'pulse': (accent: Color(0xFF5B4BFF), base: Color(0xFF5B4BFF), surface: Color(0xFFF4F5FB), hero: [Color(0xFF241B8F), Color(0xFF5B4BFF), Color(0xFFB06BFF)], soft: Color(0xFFECEAFF), card: Color(0xFFFFFFFF), ink: Color(0xFF141633), mut: Color(0xFF6F7391), line: Color(0xFFE6E8F4)),
@@ -67,7 +68,7 @@ class _GymState extends _ClinicState {
   ({List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line}) get skin => (hero: tone.hero, soft: tone.soft, card: tone.card, ink: tone.ink, mut: tone.mut, line: tone.line);
   bool get lime => widget.look == 'volt' && color.toARGB32() == tone.accent.toARGB32();
   @override
-  Color get onAccent => lime ? const Color(0xFF10130A) : Colors.white;
+  Color get onAccent => lime ? const Color(0xFF10130A) : (color.toARGB32() == tone.accent.toARGB32() ? _kindOf('gym', widget.look)?.c('on') : null) ?? Colors.white;
   @override
   Color get onHero => widget.look == 'volt' ? const Color(0xFF0D1205) : Colors.white;
   @override
@@ -83,7 +84,7 @@ class _GymState extends _ClinicState {
 
   @override
   List<String> get needs => switch (view) {
-        'home' => ['checkin_list', 'notice_list', if (role == 'user') ...['workout_list', 'measure_list'] else 'member_list', if (role == 'admin') 'payment_list'],
+        'home' => ['checkin_list', 'notice_list', if (role == 'user' && _kindOf('gym', widget.look) != null) ...['plan_list', 'gymclass_list'], if (role == 'user') ...['workout_list', 'measure_list'] else 'member_list', if (role == 'admin') 'payment_list'],
         'pass' || 'attendance' => ['checkin_list'],
         'workout' => missing ? [] : ['workout_list'],
         'diet' => missing ? [] : ['diet_list'],
@@ -207,14 +208,19 @@ class _GymState extends _ClinicState {
     final tiles = ((_gxData['tiles'] as Map)[role] ?? (_gxData['tiles'] as Map)['user']) as List;
     final notice = rows('notice_list').firstOrNull;
     final weight = _str(rows('measure_list').where((m) => _n(m['weight']) > 0).firstOrNull?['weight']);
+    final kind = role == 'user' ? _kindOf('gym', widget.look) : null;
+    final classes = kind != null && ['yoga', 'zumba', 'martial'].contains(kind.id);
     return col([
+      if (kind != null)
+        _kindTop(kind, accent: color, name: first.isEmpty ? 'there' : first, onProfile: () => go('profile'), place: gym, listTitle: classes ? 'Classes' : 'Plans', onCta: () => go(classes ? 'classes' : 'plans'), note: plan == null ? null : (title: _str(plan['title']), sub: 'Today’s workout', onTap: () => go('workout')), rows: [for (final r in rows(classes ? 'gymclass_list' : 'plan_list')) (title: _str(r['title']), sub: classes ? '${r['time']} · ${r['days']}' : '${r['days']} days', price: classes ? '' : _hxMoney(r['price']), photo: '', onTap: () => go(classes ? 'classes' : 'plans'))])
+      else
       Row(children: [
         face(me?['name'], 46),
         const SizedBox(width: 12),
         Expanded(child: col([sub(role == 'user' ? gym : '$gym · ${_gxRoles[role]}'), text('Hi, ${first.isEmpty ? 'there' : first}', size: 19, weight: FontWeight.w800)], gap: 0)),
         SizedBox(width: 40, height: 40, child: card(Icon(Icons.notifications_none, size: 20, color: skin.ink), onTap: () => go('notices'), pad: EdgeInsets.zero)),
       ]),
-      if (role == 'user')
+      if (role == 'user' && kind == null)
         hero(plan != null ? 'Today · $weekday' : 'Today', plan != null ? _str(plan['title']) : left >= 0 ? 'Rest day' : 'Join a plan to begin', [
           text(plan != null ? '${_gxLines(plan['items']).length} exercises' : left >= 0 ? 'Recover well' : 'Choose a plan and pay at the desk', size: 12.5, ink: onHero),
           white(plan != null ? '▶ Start workout' : left >= 0 ? 'See my week' : 'See plans', plan != null || left >= 0 ? 'workout' : 'plans'),

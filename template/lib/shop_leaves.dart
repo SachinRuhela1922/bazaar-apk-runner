@@ -117,7 +117,7 @@ class _ShopState extends State<_Shop> {
   }
 
   List<String> get _needs => switch (type) {
-        'shopslider' => ['banner_list', 'cart_mine'],
+        'shopslider' => ['banner_list', 'cart_mine', if (_b(p, 'header', false)) 'products_popular'],
         'shopaccount' => ['profile_mine', 'shop_info'],
         'shopcompare' => ['products'],
         'shopsubscriptions' => [admin ? 'subscription_all' : 'subscription_mine', 'products'],
@@ -358,6 +358,8 @@ class _ShopState extends State<_Shop> {
 
   // ---- 1. banners ----
   Widget _slider() {
+    final kind = _b(p, 'header', false) ? _kindOf('shop', _s(p, 'kind', '')) : null;
+    if (kind != null) return _kindHeader(kind);
     final list = rows('banner_list');
     if (list.isEmpty) return const SizedBox.shrink();
     final b = list[at % list.length];
@@ -394,6 +396,20 @@ class _ShopState extends State<_Shop> {
     );
     if (waiting == 0) return banner;
     return stack([button('🛒 $waiting item${waiting > 1 ? 's' : ''} waiting in your cart ›', () => go('cart'), outline: true), banner]);
+  }
+
+  /// The header of a kind of shop, in place of the banner slider.
+  Widget _kindHeader(_Kind kind) {
+    final offer = rows('banner_list').firstOrNull;
+    final image = _str(offer?['image']);
+    final waiting = rows('cart_mine').length;
+    final look = image.isEmpty ? kind : _Kind({...kind.map, 'photos': [image, ...kind.photos.skip(1)]});
+    final top = _kindTop(look,
+        bare: true, accent: color, name: '', place: '', listTitle: 'Best sellers', onCta: () => go('search'), onProfile: () {},
+        note: offer == null ? null : (title: _str(offer['title']), sub: 'Tap to shop', onTap: () => go('search')),
+        rows: [for (final x in rows('products_popular').take(4)) (title: _str(x['name']), sub: _str(x['brand']), price: _money(x['price']), photo: _str(x['image']), onTap: () => open('product', 'product', x))]);
+    if (waiting == 0) return top;
+    return stack([button('🛒 $waiting item${waiting > 1 ? 's' : ''} waiting in your cart ›', () => go('cart'), outline: true), top]);
   }
 
   // ---- 2. categories ----

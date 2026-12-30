@@ -10,7 +10,8 @@ const _cxLine = Color(0xFFE8EDF3);
 const _cxRed = Color(0xFFDC2626);
 const _cxGreen = Color(0xFF15803D);
 const _cxTones = {'Paid': _cxGreen, 'Present': _cxGreen, 'Approved': _cxGreen, 'Answered': _cxGreen, 'Returned': _cxGreen, 'Admitted': _cxGreen, 'Absent': _cxRed, 'Rejected': _cxRed, 'Pending': Color(0xFFB45309), 'Waiting': Color(0xFFB45309), 'Issued': Color(0xFFB45309)};
-const _cxSkins = {
+final _cxSkins = {
+  for (final k in _kindsOf('coaching')) k.id: (hero: k.hero, tint: k.c('soft'), radius: 18.0),
   'aurora': (hero: [Color(0xFF4B3DF0), Color(0xFF8B4CF6), Color(0xFFD35AD8)], tint: Color(0xFFEEECFF), radius: 20.0),
   'emerald': (hero: [Color(0xFF064E3B), Color(0xFF0B8F6B), Color(0xFF2CC7A6)], tint: Color(0xFFDDF5EC), radius: 18.0),
   'midnight': (hero: [Color(0xFF14132A), Color(0xFF2E2850), Color(0xFF8A6521)], tint: Color(0xFFFBF1DC), radius: 16.0),
@@ -26,7 +27,7 @@ _CxRow? _cxTest;
 Widget? _coachingLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
   if (type != 'cxhome' && type != 'cxview') return null;
   final view = type == 'cxhome' ? 'home' : _s(p, 'view', 'notices');
-  return _Coaching(key: ValueKey('cx $view'), view: view, look: _s(p, 'look', 'aurora'), env: env, color: _c(p, 'color') ?? primary);
+  return _Coaching(key: ValueKey('cx $view'), view: view, look: _s(p, 'look', 'aurora'), env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
 }
 
 /// "{title} · {batch}" with the row's values; a part whose values are all empty is left out.
@@ -48,8 +49,8 @@ String _cxToday() {
 }
 
 class _Coaching extends StatefulWidget {
-  const _Coaching({super.key, required this.view, required this.look, required this.env, required this.color});
-  final String view, look;
+  const _Coaching({super.key, required this.view, required this.look, required this.env, required this.color, this.place = ''});
+  final String view, look, place;
   final LeafEnv env;
   final Color color;
   @override
@@ -104,7 +105,7 @@ class _CoachingState extends State<_Coaching> {
   }
 
   List<String> get needs {
-    if (view == 'home') return ['notice_list', if (staff) 'member_list' else 'att_list'];
+    if (view == 'home') return ['notice_list', if (staff) 'member_list' else 'att_list', if (role == 'user' && _kindOf('coaching', widget.look) != null) 'batch_list'];
     if (view == 'mark') return ['member_list', 'att_list'];
     if (view == 'take') return _cxTest == null ? [] : ['question_list'];
     if (view == 'profile') return [];
@@ -391,7 +392,13 @@ class _CoachingState extends State<_Coaching> {
     final tiles = ((_cxData['tiles'] as Map)[role] ?? (_cxData['tiles'] as Map)['user']) as List;
     final name = _str(me?['name']).split(' ').first;
     final mine = _str(me?['batch']);
+    final kind = role == 'user' ? _kindOf('coaching', widget.look) : null;
     return col([
+      if (kind != null)
+        _kindTop(kind, accent: color, name: name.isEmpty ? 'there' : name, onProfile: () => go('profile'), place: widget.place.isEmpty ? kind.s('name') : widget.place, listTitle: 'Batches', onCta: () => go('batches'),
+            note: marks.isEmpty ? null : (title: '${(present * 100 / marks.length).round()}% attendance', sub: '${marks.length} days marked', onTap: () => go('attendance')),
+            rows: [for (final r in rows('batch_list')) (title: _str(r['name']), sub: _str(r['timing']), price: '', photo: '', onTap: () => go('batches'))])
+      else
       hero('${_cxRoles[role] ?? ''}${mine.isEmpty ? '' : ' · $mine'}', 'Hello, ${name.isEmpty ? 'there' : name} 👋', Row(children: stats)),
       LayoutBuilder(builder: (context, box) {
         final width = (box.maxWidth - 20) / 3;

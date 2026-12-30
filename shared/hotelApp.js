@@ -1,11 +1,13 @@
 // Builds a complete hotel app (screens) for the fixed backend in hotelBackend.js.
 import { defaultProps } from './components.js';
+import { kindIn, kindLooks, kindOfSchema } from './kinds.js';
 import { HOTEL_SCREENS, HOTEL_VIEWS } from './hotelViews.js';
 
 export const HOTEL_LOOKS = [
   { id: 'lake', label: 'Lake', hint: 'White and teal', color: '#0E5A63', accent: '#0E5A63', surface: '#FFFFFF', card: '#FFFFFF', soft: '#EEF3F2', ink: '#10262A', mut: '#667A7D', line: '#E3EAE9', brass: '#A8834A', dark: false },
   { id: 'dusk', label: 'Dusk', hint: 'Night blue and brass', color: '#9A7434', accent: '#D9AE66', surface: '#101A2B', card: '#101A2B', soft: '#1A2740', ink: '#F1EDE4', mut: '#94A0B4', line: '#243352', brass: '#D9AE66', dark: true },
   { id: 'stone', label: 'Rose stone', hint: 'Warm sandstone', color: '#9C3D4E', accent: '#9C3D4E', surface: '#FFFAF9', card: '#FFFAF9', soft: '#F7EAE8', ink: '#2E191D', mut: '#86696D', line: '#EFDEDC', brass: '#B07A52', dark: false },
+  ...kindLooks('hotel'),
 ];
 
 /** True when someone asks for an app for a hotel or other place to stay. */
@@ -21,7 +23,7 @@ export function readHotelPrompt(prompt) {
   const s = String(prompt || '').slice(0, 1000);
   const low = s.toLowerCase();
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = /\b(dusk|dark|night|black|gold)\b/.test(low) ? 'dusk' : /\b(rose|pink|heritage|haveli|sandstone|maroon)\b/.test(low) ? 'stone' : 'lake';
+  const look = kindIn('hotel', low) || (/\b(dusk|dark|night|black|gold)\b/.test(low) ? 'dusk' : /\b(rose|pink|heritage|haveli|sandstone|maroon)\b/.test(low) ? 'stone' : 'lake');
   return { name: named?.[1].trim() || '', color: HOTEL_LOOKS.find((l) => l.id === look).color, look };
 }
 
@@ -60,6 +62,9 @@ export function buildHotelApp({ name = 'Aravali House', color, look: design = 'l
     backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' },
   };
 }
+
+/** The kind an app was made as, so its backend starts with that kind's data. '' for the plain designs. */
+export const hotelKind = (schema) => kindOfSchema('hotel', schema, 'hthome');
 
 /** The navbar tabs: [screen id, icon]. */
 export const hotelTabs = () => [['home', 'home'], ['rooms', 'calendar'], ['stay', 'file'], ['profile', 'person']];

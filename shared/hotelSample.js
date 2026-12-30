@@ -1,3 +1,5 @@
+import { kindSample } from './kinds.js';
+
 // What a new hotel starts with. The owner changes it in the app. Photos are from Unsplash.
 export const HOTEL_PHOTOS = {
   front: 'https://images.unsplash.com/photo-1695956353120-54ce5e91632b?ixid=M3wxMTcwMTE0fDB8MXxzZWFyY2h8MXx8dWRhaXB1ciUyMHBhbGFjZSUyMGhvdGVsJTIwbGFrZXxlbnwxfHx8fDE3OTg2MDg3MjV8MA&ixlib=rb-4.1.0&w=900&q=75&fit=crop',
@@ -13,7 +15,11 @@ export const HOTEL_PHOTOS = {
   breakfast: 'https://images.unsplash.com/photo-1646473224733-780716f42c80?ixid=M3wxMTcwMTE0fDB8MXxzZWFyY2h8M3x8aG90ZWwlMjBicmVha2Zhc3QlMjB0cmF5fGVufDF8fHx8MTc5ODYwODcyOXww&ixlib=rb-4.1.0&w=900&q=75&fit=crop',
 };
 
-export function hotelSample() {
+export function hotelSample(kind = '') {
+  return kindSample('hotel', kind, usual());
+}
+
+function usual() {
   const k = (title, price, guests, bed, size, about, photo, photo2) => ({ title, price, guests, bed, size, about, photo: HOTEL_PHOTOS[photo], photo2: HOTEL_PHOTOS[photo2] });
   const dish = (title, category, price, about, photo) => ({ title, category, price, about, photo: HOTEL_PHOTOS[photo], status: 'Available' });
   const rooms = (kind, floor, numbers) => numbers.map((n) => ({ title: String(n), kind, floor, status: 'Free' }));

@@ -1,11 +1,13 @@
 // Builds a complete clinic / doctor appointment app (screens) for the fixed backend in clinicBackend.js.
 import { defaultProps } from './components.js';
+import { kindIn, kindLooks, kindName, kindOfSchema } from './kinds.js';
 import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
 
 export const CLINIC_LOOKS = [
   { id: 'care', label: 'Care blue', hint: 'Bright medical blue', color: '#1F5EFF', surface: '#F5F7FC' },
   { id: 'calm', label: 'Calm teal', hint: 'Soft teal', color: '#0B8A7A', surface: '#F3F9F8' },
   { id: 'night', label: 'Night', hint: 'Dark, violet glow', color: '#7C8CFF', surface: '#0B0E1C' },
+  ...kindLooks('clinic'),
 ];
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#EA580C', black: '#111827', teal: '#0F766E' };
 
@@ -13,7 +15,7 @@ const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7
 export function isClinicPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   if (/\b(shop|store|food|delivery|game|chat app|social|salon|parlou?r|coaching|school|medical shop)\b/.test(s)) return false;
-  return /\b(clinic|hospital|doctor|doctors|dentist|physio\w*|opd|patient)\b/.test(s) || /(क्लिनिक|अस्पताल|डॉक्टर).{0,30}(ऐप|एप)/.test(s);
+  return /\b(clinic|hospital|doctor|doctors|dentist|physio\w*|opd|patient|dental|eye care|vet|veterinar\w*)\b/.test(s) || /(क्लिनिक|अस्पताल|डॉक्टर).{0,30}(ऐप|एप)/.test(s);
 }
 
 export function readClinicPrompt(prompt) {
@@ -21,7 +23,7 @@ export function readClinicPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = /\b(night|dark)\b/.test(low) ? 'night' : /\b(calm|teal|dentist|dental|physio\w*|ayurved\w*)\b/.test(low) ? 'calm' : 'care';
+  const look = kindIn('clinic', low) || (/\b(night|dark)\b/.test(low) ? 'night' : /\b(calm|teal|dentist|dental|physio\w*|ayurved\w*)\b/.test(low) ? 'calm' : 'care');
   return { name: named?.[1].trim() || '', color: COLOURS[colour] || CLINIC_LOOKS.find((l) => l.id === look).color, look };
 }
 
@@ -39,7 +41,7 @@ export function buildClinicApp({ name = 'MediCare Clinic', color, look: design =
   const view = (id, title) => screen(id, title, [bar(title), c('hxview', { view: id })]);
 
   const screens = [
-    screen('home', 'Home', [bar(name, { subtitle: 'Care you can trust' }), c('hxhome')]),
+    screen('home', 'Home', [...(kindName('clinic', look) ? [] : [bar(name, { subtitle: 'Care you can trust' })]), c('hxhome', { place: name })]),
     ...Object.entries(CLINIC_SCREENS).map(([id, v]) => view(id, v.title)),
     view('book', 'Book a visit'),
     view('write', 'Prescription'),
@@ -57,11 +59,14 @@ export function buildClinicApp({ name = 'MediCare Clinic', color, look: design =
   ];
   return {
     theme: { primary: color || chosen.color, surface: chosen.surface },
-    design: { mode: look === 'night' ? 'dark' : 'light', allowToggle: false, surface: chosen.surface, cardBg: look === 'night' ? '#151A30' : '#FFFFFF', textColor: look === 'night' ? '#EEF0FF' : '#0C1633', radius: 16, font: 'sans' },
+    design: { mode: look === 'night' || chosen.dark ? 'dark' : 'light', allowToggle: false, surface: chosen.surface, cardBg: chosen.layout ? chosen.card : look === 'night' ? '#151A30' : '#FFFFFF', textColor: chosen.layout ? chosen.ink : look === 'night' ? '#EEF0FF' : '#0C1633', radius: 16, font: 'sans' },
     screens,
     backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' },
   };
 }
+
+/** The kind an app was made as, so its backend starts with that kind's data. '' for the plain designs. */
+export const clinicKind = (schema) => kindOfSchema('clinic', schema, 'hxhome');
 
 /** The navbar tabs: [screen id, icon]. */
 export const clinicTabs = () => [['home', 'home'], ['doctors', 'heart'], ['appts', 'calendar'], ['records', 'file'], ['profile', 'person']];

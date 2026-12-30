@@ -1,5 +1,6 @@
 // Builds a complete gym / fitness app (screens) for the fixed backend in gymBackend.js.
 import { defaultProps } from './components.js';
+import { kindIn, kindLooks, kindOfSchema } from './kinds.js';
 import { GYM_SCREENS, GYM_VIEWS } from './gymViews.js';
 
 // `color` is for the generic buttons (white text on it); `accent` is what the gym screens use.
@@ -7,14 +8,17 @@ export const GYM_LOOKS = [
   { id: 'volt', label: 'Volt', hint: 'Black and lime', color: '#4D7C0F', accent: '#C6F432', surface: '#0B0D0C', card: '#161A18', ink: '#F4F7F2', mut: '#8D968F', line: '#252B27', dark: true },
   { id: 'ember', label: 'Ember', hint: 'Dark red and orange', color: '#E0421F', accent: '#FF5A36', surface: '#100B0C', card: '#1C1315', ink: '#FFF4F1', mut: '#A08C8C', line: '#2F2023', dark: true },
   { id: 'pulse', label: 'Pulse light', hint: 'Clean violet', color: '#5B4BFF', accent: '#5B4BFF', surface: '#F4F5FB', card: '#FFFFFF', ink: '#141633', mut: '#6F7391', line: '#E6E8F4', dark: false },
+  ...kindLooks('gym'),
 ];
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#EA580C', teal: '#0F766E' };
 
 /** True when someone asks for an app for a gym or fitness studio. */
 export function isGymPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
+  // "college community app" is a social app, not a class or a gym.
+  if (/\bcommunity\b(?! (college|hall|cent(er|re)))|\bsocial (media|network|app)\b/.test(s)) return false;
   if (/\b(shop|store|food|delivery|game|chat app|social|salon|parlou?r|coaching|school|clinic|hospital)\b/.test(s)) return false;
-  return /\b(gym|gymnasium|fitness|workout|crossfit|zumba|yoga (studio|class|cent(er|re)))\b/.test(s) || /(जिम|फिटनेस).{0,30}(ऐप|एप)/.test(s);
+  return /\b(gym|gymnasium|fitness|workout|crossfit|zumba|karate|taekwondo|martial arts|kick ?boxing|yoga (studio|class|cent(er|re)|app))\b/.test(s) || /(जिम|फिटनेस).{0,30}(ऐप|एप)/.test(s);
 }
 
 export function readGymPrompt(prompt) {
@@ -22,7 +26,7 @@ export function readGymPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = /\b(ember|red|orange)\b/.test(low) ? 'ember' : /\b(light|white|yoga|pulse)\b/.test(low) ? 'pulse' : 'volt';
+  const look = kindIn('gym', low) || (/\b(ember|red|orange)\b/.test(low) ? 'ember' : /\b(light|white|yoga|pulse)\b/.test(low) ? 'pulse' : 'volt');
   return { name: named?.[1].trim() || '', color: colour && colour !== 'red' && colour !== 'orange' ? COLOURS[colour] : GYM_LOOKS.find((l) => l.id === look).color, look };
 }
 
@@ -62,6 +66,9 @@ export function buildGymApp({ name = 'IronPeak Gym', color, look: design = 'volt
     backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' },
   };
 }
+
+/** The kind an app was made as, so its backend starts with that kind's data. '' for the plain designs. */
+export const gymKind = (schema) => kindOfSchema('gym', schema, 'gxhome');
 
 /** The navbar tabs: [screen id, icon]. */
 export const gymTabs = () => [['home', 'home'], ['workout', 'heart'], ['pass', 'check'], ['diet', 'file'], ['profile', 'person']];

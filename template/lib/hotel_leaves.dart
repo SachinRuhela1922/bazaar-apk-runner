@@ -3,7 +3,8 @@
 part of 'leaves.dart';
 
 const _htFlows = {'member_list', 'booking_list', 'ask_list', 'room_board', 'task_list', 'charge_list'};
-const _htLooks = {
+final _htLooks = {
+  for (final k in _kindsOf('hotel')) k.id: (accent: k.c('accent'), base: k.c('color'), bg: k.c('surface'), soft: k.c('soft'), ink: k.c('ink'), mut: k.c('mut'), line: k.c('line'), brass: k.c('accent')),
   'lake': (accent: Color(0xFF0E5A63), base: Color(0xFF0E5A63), bg: Color(0xFFFFFFFF), soft: Color(0xFFEEF3F2), ink: Color(0xFF10262A), mut: Color(0xFF667A7D), line: Color(0xFFE3EAE9), brass: Color(0xFFA8834A)),
   'dusk': (accent: Color(0xFFD9AE66), base: Color(0xFF9A7434), bg: Color(0xFF101A2B), soft: Color(0xFF1A2740), ink: Color(0xFFF1EDE4), mut: Color(0xFF94A0B4), line: Color(0xFF243352), brass: Color(0xFFD9AE66)),
   'stone': (accent: Color(0xFF9C3D4E), base: Color(0xFF9C3D4E), bg: Color(0xFFFFFAF9), soft: Color(0xFFF7EAE8), ink: Color(0xFF2E191D), mut: Color(0xFF86696D), line: Color(0xFFEFDEDC), brass: Color(0xFFB07A52)),
@@ -66,7 +67,7 @@ class _HotelState extends _ClinicState {
   @override
   ({List<Color> hero, Color soft, Color card, Color ink, Color mut, Color line}) get skin => (hero: [const Color(0xFF0A2328), tone.base], soft: tone.soft, card: tone.bg, ink: tone.ink, mut: tone.mut, line: tone.line);
   @override
-  Color get onAccent => widget.look == 'dusk' && color.toARGB32() == tone.accent.toARGB32() ? const Color(0xFF1B1406) : Colors.white;
+  Color get onAccent => widget.look == 'dusk' && color.toARGB32() == tone.accent.toARGB32() ? const Color(0xFF1B1406) : (color.toARGB32() == tone.accent.toARGB32() ? _kindOf('hotel', widget.look)?.c('on') : null) ?? Colors.white;
   @override
   _HxRow get config => _htViewOf(view) ?? const {};
   @override
@@ -303,13 +304,20 @@ class _HotelState extends _ClinicState {
       go('manage');
     }
 
+    final kind = guest ? _kindOf('hotel', widget.look) : null;
     return col([
+      if (kind != null)
+        _kindTop(kind, accent: color, name: first.isEmpty ? 'there' : first, onProfile: () => go('profile'), place: place, listTitle: 'Our rooms', onCta: () => go('rooms'), rows: [for (final r in kinds) (title: _str(r['title']), sub: '${r['guests']} ${_n(r['guests']) == 1 ? 'guest' : 'guests'}', price: _hxMoney(r['price']), photo: _str(r['photo']), onTap: () {
+          _htKind = _str(r['title']);
+          go('room');
+        })])
+      else
       Row(children: [
         Expanded(child: col([sub(guest ? (_str(info?['address']).isEmpty ? 'Welcome, $first' : _str(info?['address'])) : (_htRoles[role] ?? '')), title(place, size: 24)], gap: 0)),
         IconButton(onPressed: () => go('about'), icon: Icon(Icons.phone_outlined, size: 19, color: skin.ink), style: IconButton.styleFrom(side: BorderSide(color: skin.line))),
       ]),
       if (guest) ...[
-        arch(_str(info?['photo']).isNotEmpty ? info!['photo'] : (kinds.isEmpty ? '' : kinds.first['photo']), 290,
+        if (kind == null) arch(_str(info?['photo']).isNotEmpty ? info!['photo'] : (kinds.isEmpty ? '' : kinds.first['photo']), 290,
             over: Align(
               alignment: Alignment.bottomCenter,
               child: Container(
@@ -322,6 +330,7 @@ class _HotelState extends _ClinicState {
         if (booked != null) entry(icon('key', 42), booked['status'] == 'Checked in' ? 'You are in room ${booked['room']}' : 'Booking ${_str(booked['status']).toLowerCase()}', '${_hxNice(booked['checkin'])} to ${_hxNice(booked['checkout'])}', end: text('›', size: 18, ink: color), onTap: () => go('stay')),
         dates(),
         button('See rooms', () => go('rooms')),
+        if (kind == null) ...[
         heading('Our rooms', 'All rooms', 'rooms'),
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
@@ -342,6 +351,7 @@ class _HotelState extends _ClinicState {
               ),
           ]),
         ),
+        ],
       ],
       if (deskRole) numbers(role == 'admin' ? [(_hxMoney(sales), 'This month'), ('$full/${rooms.length}', 'Rooms full')] : [('${arriving.length}', 'Arriving'), ('${leaving.length}', 'Leaving'), ('$full/${rooms.length}', 'Rooms full')]),
       if (role == 'housekeeping') numbers([('${rows('task_list').length}', 'To clean'), ('${rooms.where((r) => r['status'] == 'Free').length}', 'Ready')]),

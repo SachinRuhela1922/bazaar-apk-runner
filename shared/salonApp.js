@@ -1,11 +1,13 @@
 // Builds a complete salon / spa booking app (screens) for the fixed backend in salonBackend.js.
 import { defaultProps } from './components.js';
+import { kindIn, kindLooks, kindName, kindOfSchema } from './kinds.js';
 import { SALON_SCREENS, SALON_VIEWS } from './salonViews.js';
 
 export const SALON_LOOKS = [
   { id: 'rose', label: 'Rose luxe', hint: 'Plum and rose, soft and premium', color: '#8E3B5E' },
   { id: 'noir', label: 'Black gold', hint: 'Black with gold', color: '#A67C1B' },
   { id: 'sage', label: 'Sage spa', hint: 'Calm green, for spas', color: '#3F6B5A' },
+  ...kindLooks('salon'),
 ];
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#EA580C', black: '#111827', teal: '#0F766E' };
 
@@ -13,7 +15,7 @@ const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7
 export function isSalonPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   if (/\b(food|delivery|game|chat app|social|coaching|school)\b/.test(s)) return false;
-  return /\b(salon|saloon|parlou?r|barber|spa|hair ?dresser|nail studio|makeup studio)\b/.test(s) || /(सैलून|सलून|पार्लर).{0,30}(ऐप|एप)/.test(s);
+  return /\b(salon|saloon|parlou?r|barber|spa|hair ?dresser|nail studio|makeup studio|bridal makeup|makeup artist|mehendi)\b/.test(s) || /(सैलून|सलून|पार्लर).{0,30}(ऐप|एप)/.test(s);
 }
 
 export function readSalonPrompt(prompt) {
@@ -21,8 +23,8 @@ export function readSalonPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = SALON_LOOKS.find((l) => new RegExp(`\\b${l.id}\\b`).test(low))?.id
-    || (/\b(spa|ayurved\w*|wellness)\b/.test(low) ? 'sage' : /\b(men|gents|barber|gold|black)\b/.test(low) ? 'noir' : 'rose');
+  const look = kindIn('salon', low) || (SALON_LOOKS.find((l) => new RegExp(`\\b${l.id}\\b`).test(low))?.id
+    || (/\b(spa|ayurved\w*|wellness)\b/.test(low) ? 'sage' : /\b(men|gents|barber|gold|black)\b/.test(low) ? 'noir' : 'rose'));
   return { name: named?.[1].trim() || '', color: COLOURS[colour] || SALON_LOOKS.find((l) => l.id === look).color, look };
 }
 
@@ -40,7 +42,7 @@ export function buildSalonApp({ name = 'Luxe Salon', color, look: design = 'rose
   const view = (id, title) => screen(id, title, [bar(title), c('sxview', { view: id })]);
 
   const screens = [
-    screen('home', 'Home', [bar(name, { subtitle: 'Look good. Feel good.' }), c('sxhome')]),
+    screen('home', 'Home', [...(kindName('salon', look) ? [] : [bar(name, { subtitle: 'Look good. Feel good.' })]), c('sxhome', { place: name })]),
     ...Object.entries(SALON_SCREENS).map(([id, v]) => view(id, v.title)),
     view('book', 'Book a visit'),
     ...Object.entries(SALON_VIEWS).map(([id, v]) => view(id, v.title)),
@@ -55,8 +57,12 @@ export function buildSalonApp({ name = 'Luxe Salon', color, look: design = 'rose
       input('Email', 'email', { keyboard: 'email', required: true }), button('Send code', { type: 'forgot' }, 'outlined'),
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
   ];
-  return { theme: { primary: theme }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  const kind = SALON_LOOKS.find((l) => l.id === look && l.layout);
+  return { theme: { primary: theme, ...(kind && { surface: kind.surface }) }, ...(kind && { design: { mode: 'light', allowToggle: false, surface: kind.surface, cardBg: kind.card, textColor: kind.ink, radius: 16, font: 'sans' } }), screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
+
+/** The kind an app was made as, so its backend starts with that kind's data. '' for the plain designs. */
+export const salonKind = (schema) => kindOfSchema('salon', schema, 'sxhome');
 
 /** The navbar tabs: [screen id, icon]. */
 export const salonTabs = () => [['home', 'home'], ['services', 'sparkles'], ['bookings', 'clock'], ['queue', 'bell'], ['profile', 'person']];

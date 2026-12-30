@@ -1,6 +1,7 @@
 // Builds a complete shop app (screens) for the fixed backend in shopBackend.js.
 // A prompt picks the kind of shop, colour and design. Screens differ in look; the API names never do.
 import { defaultProps } from './components.js';
+import { KINDS } from './kinds.js';
 import { shopSample } from './shopSample.js';
 
 // kind: [words that mean it, colour]
@@ -91,7 +92,8 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
 
   // Premium login and sign up open with a photo of this kind of shop.
   const welcome = (n) => (premium ? [c('image', { src: shopSample(kind).banners[n].image, height: 170, radius: 20 })] : []);
-  const slider = () => shop('shopslider');
+  const styled = premium && KINDS.shop.some((k) => k.id === kind); // this kind has its own home header
+  const slider = () => shop('shopslider', styled ? { header: true } : {});
   const categories = () => shop('shopcategories');
   const shelf = (source, title, max = 6) => shop('shopproducts', { source, title, max });
   const home = {
@@ -99,6 +101,7 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
     fresh: [categories(), slider(), shelf('products_popular', 'Best sellers', 4), shelf('products_featured', 'Picked for you', 4), shelf('products', 'New arrivals', 8)],
     bold: [slider(), shelf('products_featured', 'Trending now', 3), categories(), shop('shopproducts', { source: 'products', title: 'Just in', max: 10, compact: true })],
   }[look];
+  if (styled && !order) home.splice(0, home.length, slider(), categories(), shelf('products_featured', 'Featured'), shelf('products', 'New arrivals', 12));
   if (order) {
     const part = {
       banner: slider(), categories: categories(),
@@ -206,7 +209,9 @@ export function buildShopApp({ name = 'My Shop', kind = 'general', design = 'cla
     screen('admin-orders', 'All orders', [bar('All orders'), shop('shoporders', { admin: true })], 'admin'),
     screen('admin-order', 'Order admin', [bar('Order'), shop('shoporder', { admin: true })], 'admin'),
   ];
-  return { theme: { primary: theme }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  // The shop screens are drawn for a light page, so no dark mode button.
+  const light = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
+  return { theme: { primary: theme }, design: light, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
 
 /** The navbar tabs of a shop: [screen id, icon]. */

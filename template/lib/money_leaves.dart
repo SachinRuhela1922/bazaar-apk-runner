@@ -99,7 +99,7 @@ class _MoneyState extends State<_Money> {
   _MnRows rows(String name) => data[name] ?? const [];
 
   List<String> get _needs => switch (type) {
-        'mnbalance' || 'mntxns' => ['account_mine', 'txn_mine'],
+        'mnbalance' || 'mntxns' => ['account_mine', 'txn_mine', if (_b(widget.p, 'header', false)) ...['debt_mine', 'goal_mine']],
         'mnadd' => ['account_mine'],
         'mnaccounts' => ['account_mine', 'txn_mine'],
         'mnbudgets' => ['budget_mine', 'txn_mine'],
@@ -364,7 +364,37 @@ class _MoneyState extends State<_Money> {
     };
   }
 
+  /// The header of a kind of money app, with this person's own figures.
+  Widget kindBalance(_Kind kind) {
+    final total = accounts.fold<double>(0, (sum, a) => sum + _n(a['now']));
+    final month = monthSum('out');
+    final debts = rows('debt_mine');
+    num left(Map<String, dynamic> d) => _n(d['amount']) - _n(d['paid']);
+    num owed(String side) => debts.where((d) => d['side'] == side).fold<num>(0, (sum, d) => sum + left(d));
+    final spent = (title: '${_mnMoney(month)} spent this month', sub: 'Tap for the report', onTap: () => go('reports'));
+    var note = spent;
+    var look = kind;
+    var list = <_KindRow>[];
+    var to = 'add';
+    switch (kind.id) {
+      case 'family':
+        note = (title: spent.title, sub: '${_mnMoney(total)} in your accounts', onTap: () => go('reports'));
+      case 'student':
+        look = _Kind({...kind.map, 'stat': _mnMoney(total), 'statLabel': 'left in your accounts'});
+        list = [for (final t in txns.where((t) => t['kind'] == 'out').take(4)) (title: _str(t['note']).isEmpty ? _str(t['category']) : _str(t['note']), sub: _str(t['category']), price: _mnMoney(t['amount']), photo: '', onTap: () => go('history'))];
+      case 'khata':
+        note = (title: '${_mnMoney(owed('given'))} to collect', sub: '${_mnMoney(owed('taken'))} to pay', onTap: () => go('udhaar'));
+        list = [for (final d in debts.where((d) => d['side'] == 'given').take(4)) (title: _str(d['person']), sub: 'To collect', price: _mnMoney(left(d)), photo: '', onTap: () => go('udhaar'))];
+        to = 'udhaar';
+      case 'trip':
+        list = [for (final g in rows('goal_mine').take(4)) (title: _str(g['name']), sub: 'Saved', price: '${_mnMoney(g['saved'])} of ${_mnMoney(g['target'])}', photo: '', onTap: () => go('goals'))];
+    }
+    return _kindTop(look, bare: true, accent: color, name: '', place: '', onCta: () => go(to), onProfile: () {}, note: note, rows: list);
+  }
+
   Widget balance() {
+    final kind = _b(widget.p, 'header', false) ? _kindOf('money', _s(widget.p, 'made', '')) : null;
+    if (kind != null) return kindBalance(kind);
     final total = accounts.fold<double>(0, (sum, a) => sum + _n(a['now']));
     final earned = monthSum('in'), spent = monthSum('out');
     String show(num n) => hide ? '₹ ••••' : _mnMoney(n);

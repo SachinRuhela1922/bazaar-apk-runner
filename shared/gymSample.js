@@ -1,5 +1,11 @@
+import { kindSample } from './kinds.js';
+
 // What a new gym starts with. The owner changes it in the app.
-export function gymSample() {
+export function gymSample(kind = '') {
+  return kindSample('gym', kind, usual());
+}
+
+function usual() {
   const plan = (title, price, days, about) => ({ title, price, days, about });
   const trainer = (name, speciality, experience, fee, rating) => ({ name, speciality, experience, fee, rating, email: '', about: 'Builds a safe base first, then pushes you further.', status: 'Available' });
   const cls = (title, time, days, spots, coach) => ({ title, time, days, spots, coach, about: 'All levels. Bring a towel and a water bottle.' });

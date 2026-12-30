@@ -12,6 +12,7 @@
 //   objlist          { maxItems, fields }      array of objects (images, tabs…)
 //   action           tap action (see ACTIONS)
 // `show(props)` hides a field in the editor when it doesn't apply. Missing props fall back to `default`.
+import { KINDS } from './kinds.js';
 
 import { COACHING_VIEWS } from './coachingViews.js';
 import { SALON_SCREENS, SALON_VIEWS } from './salonViews.js';
@@ -19,6 +20,7 @@ import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
 import { GYM_SCREENS, GYM_VIEWS } from './gymViews.js';
 import { RESTO_SCREENS, RESTO_VIEWS } from './restoViews.js';
 import { HOTEL_SCREENS, HOTEL_VIEWS } from './hotelViews.js';
+import { PROP_SCREENS, PROP_VIEWS } from './propViews.js';
 import { COUNTRIES, CURRENCIES } from './countries.js';
 import { ICON_NAMES } from './icons.js';
 
@@ -65,18 +67,22 @@ const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', defau
 /* Shared fields of the charts. */
 const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
 const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
-const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], ['emerald', 'Emerald'], ['midnight', 'Midnight gold']], default: 'aurora', label: 'Design' });
+const FOOD_KIND = () => ({ type: 'select', options: [['', 'Marketplace'], ...KINDS.food.map((k) => [k.id, k.label])], default: '', label: 'Food brand' });
+const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], ['emerald', 'Emerald'], ['midnight', 'Midnight gold'], ...KINDS.coaching.map((k) => [k.id, k.label])], default: 'aurora', label: 'Design' });
 const PREVIEW_AS = () => ({ type: 'select', options: [['user', 'Student'], ['teacher', 'Teacher'], ['parent', 'Parent'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
-const CLINIC_LOOK = () => ({ type: 'select', options: [['care', 'Care blue'], ['calm', 'Calm teal'], ['night', 'Night']], default: 'care', label: 'Design' });
+const CLINIC_LOOK = () => ({ type: 'select', options: [['care', 'Care blue'], ['calm', 'Calm teal'], ['night', 'Night'], ...KINDS.clinic.map((k) => [k.id, k.label])], default: 'care', label: 'Design' });
 const CLINIC_AS = () => ({ type: 'select', options: [['user', 'Patient'], ['doctor', 'Doctor'], ['reception', 'Reception'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
-const GYM_LOOK = () => ({ type: 'select', options: [['volt', 'Volt'], ['ember', 'Ember'], ['pulse', 'Pulse light']], default: 'volt', label: 'Design' });
+const GYM_LOOK = () => ({ type: 'select', options: [['volt', 'Volt'], ['ember', 'Ember'], ['pulse', 'Pulse light'], ...KINDS.gym.map((k) => [k.id, k.label])], default: 'volt', label: 'Design' });
 const GYM_AS = () => ({ type: 'select', options: [['user', 'Member'], ['trainer', 'Trainer'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const RESTO_LOOK = () => ({ type: 'select', options: [['saffron', 'Saffron'], ['olive', 'Olive light'], ['wine', 'Wine'], ['fine', 'Fine dining'], ['cafe', 'Cafe'], ['dhaba', 'Dhaba'], ['south', 'South Indian'], ['sweets', 'Sweets and snacks']], default: 'saffron', label: 'Design' });
 const RESTO_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['waiter', 'Waiter'], ['kitchen', 'Kitchen'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
-const HOTEL_LOOK = () => ({ type: 'select', options: [['lake', 'Lake'], ['dusk', 'Dusk'], ['stone', 'Rose stone']], default: 'lake', label: 'Design' });
+const PROP_LOOK = () => ({ type: 'select', options: [['dealer', 'Property dealer'], ['rental', 'Rent and PG'], ['builder', 'Builder project'], ['commercial', 'Commercial'], ['plots', 'Plots']], default: 'dealer', label: 'Design' });
+const PROP_AS = () => ({ type: 'select', options: [['user', 'Buyer'], ['agent', 'Agent'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const HOTEL_LOOK = () => ({ type: 'select', options: [['lake', 'Lake'], ['dusk', 'Dusk'], ['stone', 'Rose stone'], ...KINDS.hotel.map((k) => [k.id, k.label])], default: 'lake', label: 'Design' });
 const HOTEL_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['desk', 'Front desk'], ['housekeeping', 'Housekeeping'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
-const SALON_LOOK = () => ({ type: 'select', options: [['rose', 'Rose luxe'], ['noir', 'Black gold'], ['sage', 'Sage spa']], default: 'rose', label: 'Design' });
+const SALON_LOOK = () => ({ type: 'select', options: [['rose', 'Rose luxe'], ['noir', 'Black gold'], ['sage', 'Sage spa'], ...KINDS.salon.map((k) => [k.id, k.label])], default: 'rose', label: 'Design' });
 const SALON_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['stylist', 'Stylist'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const MONEY_KIND = () => ({ type: 'select', options: [['', 'Personal'], ...KINDS.money.map((k) => [k.id, k.label])], default: '', label: 'Made for' });
 const MONEY_LOOK = () => ({ type: 'select', options: [['vault', 'Vault'], ['passbook', 'Passbook'], ['rings', 'Rings'], ['blocks', 'Blocks']], default: 'vault', label: 'Design' });
 const COLOR = () => ({ type: 'color', default: null, label: 'Colour (empty = theme)', nullable: true });
 // Built-in loading look for the "Pro UI" components: grey shimmer shapes instead of the content.
@@ -1831,26 +1837,26 @@ export const COMPONENTS = {
   },
 
   /* ---- Food delivery: these work with the fixed food backend (foodBackend.js) ---- */
-  fdoffers: { group: 'food', label: 'Food offer banners', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdcoupons: { group: 'food', label: 'Food coupons', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdcuisines: { group: 'food', label: 'Food cuisines', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdrestaurants: { group: 'food', label: 'Food restaurants', fields: { source: { type: 'select', options: [['all', 'All'], ['featured', 'Top picks'], ['fast', 'Fastest first'], ['veg', 'Pure veg'], ['offers', 'With offers'], ['favorites', 'Favourites']], default: 'all', label: 'Restaurants to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, search: { type: 'bool', default: false, label: 'Search box' }, look: FOOD_LOOK(), color: COLOR() } },
-  fddishes: { group: 'food', label: 'Food dishes', fields: { source: { type: 'select', options: [['popular', 'Most ordered'], ['search', 'Search'], ['cuisine', 'Opened cuisine'], ['veg', 'Veg only']], default: 'popular', label: 'Dishes to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, look: FOOD_LOOK(), color: COLOR() } },
-  fdmenu: { group: 'food', label: 'Food menu', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fddish: { group: 'food', label: 'Food dish page', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdcartbar: { group: 'food', label: 'Food cart bar', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdcart: { group: 'food', label: 'Food cart and checkout', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdorders: { group: 'food', label: 'Food orders', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
-  fdorder: { group: 'food', label: 'Food order tracking', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
-  fdrider: { group: 'food', label: 'Food delivery partner', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdaccount: { group: 'food', label: 'Food account', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdnotices: { group: 'food', label: 'Food notifications', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdsupport: { group: 'food', label: 'Food help', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), color: COLOR() } },
-  fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), color: COLOR() } },
-  fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), color: COLOR() } },
+  fdoffers: { group: 'food', label: 'Food offer banners', fields: { header: { type: 'bool', default: false, label: 'Home header of the food brand' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdcoupons: { group: 'food', label: 'Food coupons', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdcuisines: { group: 'food', label: 'Food cuisines', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdrestaurants: { group: 'food', label: 'Food restaurants', fields: { source: { type: 'select', options: [['all', 'All'], ['featured', 'Top picks'], ['fast', 'Fastest first'], ['veg', 'Pure veg'], ['offers', 'With offers'], ['favorites', 'Favourites']], default: 'all', label: 'Restaurants to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, search: { type: 'bool', default: false, label: 'Search box' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fddishes: { group: 'food', label: 'Food dishes', fields: { source: { type: 'select', options: [['popular', 'Most ordered'], ['search', 'Search'], ['cuisine', 'Opened cuisine'], ['veg', 'Veg only']], default: 'popular', label: 'Dishes to show' }, title: { type: 'text', default: '', max: 60, label: 'Heading' }, max: { type: 'number', min: 1, max: 100, default: 20, label: 'Most to show' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdmenu: { group: 'food', label: 'Food menu', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fddish: { group: 'food', label: 'Food dish page', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdcartbar: { group: 'food', label: 'Food cart bar', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdcart: { group: 'food', label: 'Food cart and checkout', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdorders: { group: 'food', label: 'Food orders', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdorder: { group: 'food', label: 'Food order tracking', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdrider: { group: 'food', label: 'Food delivery partner', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdaccount: { group: 'food', label: 'Food account', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdnotices: { group: 'food', label: 'Food notifications', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdsupport: { group: 'food', label: 'Food help', fields: { admin: { type: 'bool', default: false, label: 'For the restaurant' }, look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdreport: { group: 'food', label: 'Food sales report', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
+  fdreviews: { group: 'food', label: 'Food ratings admin', fields: { look: FOOD_LOOK(), kind: FOOD_KIND(), color: COLOR() } },
 
   /* ---- Clinic: these work with the fixed clinic backend (clinicBackend.js) ---- */
-  hxhome: { group: 'clinic', label: 'Clinic home', fields: { look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
+  hxhome: { group: 'clinic', label: 'Clinic home', fields: { place: { type: 'text', max: 60, default: '', label: 'Clinic name' }, look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
   hxview: { group: 'clinic', label: 'Clinic screen', fields: { view: { type: 'select', options: [...Object.entries({ ...CLINIC_SCREENS, book: { title: 'Book a visit' }, write: { title: 'Prescription' }, ...CLINIC_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'doctors', label: 'Screen' }, look: CLINIC_LOOK(), color: COLOR(), as: CLINIC_AS() } },
   /* ---- Gym: these work with the fixed gym backend (gymBackend.js) ---- */
   gxhome: { group: 'gym', label: 'Gym home', fields: { gym: { type: 'text', max: 60, default: 'IronPeak Gym', label: 'Gym name' }, look: GYM_LOOK(), color: COLOR(), as: GYM_AS() } },
@@ -1858,33 +1864,36 @@ export const COMPONENTS = {
   /* ---- Restaurant: these work with the fixed restaurant backend (restoBackend.js) ---- */
   rshome: { group: 'resto', label: 'Restaurant home', fields: { place: { type: 'text', max: 60, default: 'Saffron Table', label: 'Restaurant name' }, look: RESTO_LOOK(), color: COLOR(), as: RESTO_AS() } },
   rsview: { group: 'resto', label: 'Restaurant screen', fields: { view: { type: 'select', options: [...Object.entries({ ...RESTO_SCREENS, ...RESTO_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'menu', label: 'Screen' }, look: RESTO_LOOK(), color: COLOR(), as: RESTO_AS() } },
+  /* ---- Property: these work with the fixed property backend (propBackend.js) ---- */
+  prhome: { group: 'property', label: 'Property home', fields: { place: { type: 'text', max: 60, default: 'Makaan Point', label: 'Business name' }, look: PROP_LOOK(), color: COLOR(), as: PROP_AS() } },
+  prview: { group: 'property', label: 'Property screen', fields: { view: { type: 'select', options: [...Object.entries({ ...PROP_SCREENS, ...PROP_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'search', label: 'Screen' }, look: PROP_LOOK(), color: COLOR(), as: PROP_AS() } },
   /* ---- Hotel: these work with the fixed hotel backend (hotelBackend.js) ---- */
   hthome: { group: 'hotel', label: 'Hotel home', fields: { place: { type: 'text', max: 60, default: 'Aravali House', label: 'Hotel name' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
   htview: { group: 'hotel', label: 'Hotel screen', fields: { view: { type: 'select', options: [...Object.entries({ ...HOTEL_SCREENS, ...HOTEL_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'rooms', label: 'Screen' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
   /* ---- Salon and spa: these work with the fixed salon backend (salonBackend.js) ---- */
-  sxhome: { group: 'salon', label: 'Salon home', fields: { look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
+  sxhome: { group: 'salon', label: 'Salon home', fields: { place: { type: 'text', max: 60, default: '', label: 'Salon name' }, look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
   sxview: { group: 'salon', label: 'Salon screen', fields: { view: { type: 'select', options: [...Object.entries({ ...SALON_SCREENS, book: { title: 'Book a visit' }, ...SALON_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'services', label: 'Screen' }, look: SALON_LOOK(), color: COLOR(), as: SALON_AS() } },
   /* ---- Coaching and school: these work with the fixed coaching backend (coachingBackend.js) ---- */
-  cxhome: { group: 'coaching', label: 'Coaching home', fields: { look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
+  cxhome: { group: 'coaching', label: 'Coaching home', fields: { place: { type: 'text', max: 60, default: '', label: 'Institute name' }, look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
   cxview: { group: 'coaching', label: 'Coaching screen', fields: { view: { type: 'select', options: [...Object.entries(COACHING_VIEWS).map(([id, v]) => [id, v.title]), ['mark', 'Take attendance'], ['take', 'Take a test'], ['profile', 'Profile']], default: 'notices', label: 'Shows' }, look: COACHING_LOOK(), color: COLOR(), as: PREVIEW_AS() } },
 
   /* ---- Money manager: these work with the fixed money backend (moneyBackend.js) ---- */
-  mnbalance: { group: 'money', label: 'Money balance', fields: { look: MONEY_LOOK(), color: COLOR() } },
-  mnquick: { group: 'money', label: 'Money quick actions', fields: { look: MONEY_LOOK(), color: COLOR() } },
-  mnaccount: { group: 'money', label: 'Money account', fields: { look: MONEY_LOOK(), color: COLOR() } },
-  mnnotices: { group: 'money', label: 'Money notifications', fields: { look: MONEY_LOOK(), color: COLOR() } },
-  mndebts: { group: 'money', label: 'Money udhaar', fields: { look: MONEY_LOOK(), color: COLOR() } },
-  mntxns: { group: 'money', label: 'Money entries', fields: { source: { type: 'select', options: [['recent', 'Recent'], ['all', 'All, with search']], default: 'recent', label: 'Show' }, title: { type: 'text', max: 60, default: 'Recent', label: 'Heading' }, max: { type: 'number', min: 1, max: 500, default: 8, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnadd: { group: 'money', label: 'Money new entry', fields: { kind: { type: 'select', options: [['out', 'Spent'], ['in', 'Income'], ['move', 'Transfer']], default: 'out', label: 'Starts on' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnaccounts: { group: 'money', label: 'Money accounts', fields: { compact: { type: 'bool', default: false, label: 'Small cards' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnbudgets: { group: 'money', label: 'Money budgets', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
-  mngoals: { group: 'money', label: 'Money savings goals', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnbills: { group: 'money', label: 'Money bills', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnreport: { group: 'money', label: 'Money report', fields: { compact: { type: 'bool', default: false, label: 'Small chart' }, look: MONEY_LOOK(), color: COLOR() } },
-  mnsupport: { group: 'money', label: 'Money help', fields: { admin: { type: 'bool', default: false, label: 'For the owner' }, look: MONEY_LOOK(), color: COLOR() } },
+  mnbalance: { group: 'money', label: 'Money balance', fields: { header: { type: 'bool', default: false, label: 'Home header of this kind' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnquick: { group: 'money', label: 'Money quick actions', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnaccount: { group: 'money', label: 'Money account', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnnotices: { group: 'money', label: 'Money notifications', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mndebts: { group: 'money', label: 'Money udhaar', fields: { look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mntxns: { group: 'money', label: 'Money entries', fields: { source: { type: 'select', options: [['recent', 'Recent'], ['all', 'All, with search']], default: 'recent', label: 'Show' }, title: { type: 'text', max: 60, default: 'Recent', label: 'Heading' }, max: { type: 'number', min: 1, max: 500, default: 8, label: 'How many' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnadd: { group: 'money', label: 'Money new entry', fields: { kind: { type: 'select', options: [['out', 'Spent'], ['in', 'Income'], ['move', 'Transfer']], default: 'out', label: 'Starts on' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnaccounts: { group: 'money', label: 'Money accounts', fields: { compact: { type: 'bool', default: false, label: 'Small cards' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnbudgets: { group: 'money', label: 'Money budgets', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mngoals: { group: 'money', label: 'Money savings goals', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnbills: { group: 'money', label: 'Money bills', fields: { max: { type: 'number', min: 1, max: 500, default: 100, label: 'How many' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnreport: { group: 'money', label: 'Money report', fields: { compact: { type: 'bool', default: false, label: 'Small chart' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
+  mnsupport: { group: 'money', label: 'Money help', fields: { admin: { type: 'bool', default: false, label: 'For the owner' }, look: MONEY_LOOK(), made: MONEY_KIND(), color: COLOR() } },
 
   /* ---- Social and chat: these work with the fixed social backend (socialBackend.js) ---- */
-  socfeed: { group: 'social', label: 'Social feed', fields: { source: { type: 'select', options: [['all', 'Everyone'], ['following', 'People I follow'], ['saved', 'Saved'], ['one', 'The opened post']], default: 'all', label: 'Posts to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
+  socfeed: { group: 'social', label: 'Social feed', fields: { header: { type: 'bool', default: false, label: 'Home header of this community' }, made: { type: 'select', options: [['', 'Anyone'], ...KINDS.social.map((k) => [k.id, k.label])], default: '', label: 'Made for' }, source: { type: 'select', options: [['all', 'Everyone'], ['following', 'People I follow'], ['saved', 'Saved'], ['one', 'The opened post']], default: 'all', label: 'Posts to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
   soccompose: { group: 'social', label: 'Social new post', feature: 'photo', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
   soccomments: { group: 'social', label: 'Social comments', fields: { look: SOCIAL_LOOK(), color: COLOR() } },
   socpeople: { group: 'social', label: 'Social people list', fields: { source: { type: 'select', options: [['search', 'Search everyone'], ['followers', 'My followers'], ['following', 'People I follow'], ['blocked', 'Blocked']], default: 'search', label: 'People to show' }, look: SOCIAL_LOOK(), color: COLOR() } },
@@ -1901,8 +1910,9 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop banner slider',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       premium: { type: 'bool', default: false, label: 'Premium look' },
+      header: { type: 'bool', default: false, label: 'Home header made for this kind of shop' },
       color: COLOR(),
     },
   },
@@ -1912,7 +1922,7 @@ export const COMPONENTS = {
       title: { type: 'text', max: 60, i18n: true, default: 'Shop by category', label: 'Heading' },
       premium: { type: 'bool', default: false, label: 'Premium look' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1928,7 +1938,7 @@ export const COMPONENTS = {
       compact: { type: 'bool', default: false, label: 'Two per row in the Bold look' },
       premium: { type: 'bool', default: false, label: 'Premium look' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1936,7 +1946,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop product page',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1944,7 +1954,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop cart and checkout',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1953,7 +1963,7 @@ export const COMPONENTS = {
     fields: {
       admin: { type: 'bool', default: false, label: 'For the shop owner (all orders)' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1962,7 +1972,7 @@ export const COMPONENTS = {
     fields: {
       admin: { type: 'bool', default: false, label: 'For the shop owner' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1971,7 +1981,7 @@ export const COMPONENTS = {
     fields: {
       title: { type: 'text', max: 60, i18n: true, default: '', label: 'Heading' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1980,7 +1990,7 @@ export const COMPONENTS = {
     fields: {
       admin: { type: 'bool', default: false, label: 'For the shop owner' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1988,7 +1998,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop sales report',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -1997,7 +2007,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop my account',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -2005,7 +2015,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop compare products',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -2014,7 +2024,7 @@ export const COMPONENTS = {
     fields: {
       admin: { type: 'bool', default: false, label: 'For the shop owner (everyone)' },
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -2022,7 +2032,7 @@ export const COMPONENTS = {
     group: 'shop', label: 'Shop review moderation',
     fields: {
       look: { type: 'select', options: [['classic', 'Classic'], ['fresh', 'Fresh'], ['bold', 'Bold']], default: 'classic', label: 'Design' },
-      kind: { type: 'select', options: ['grocery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
+      kind: { type: 'select', options: ['grocery', 'jewellery', 'fashion', 'electronics', 'food', 'beauty', 'home', 'books', 'pharmacy', 'general'].map((k) => [k, k]), default: 'general', label: 'Sample photos in the editor' },
       color: COLOR(),
     },
   },
@@ -3063,7 +3073,7 @@ export const COMPONENTS = {
 };
 
 export const GROUPS = [
-  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['gym', 'Gym'], ['resto', 'Restaurant'], ['hotel', 'Hotel'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
+  ['basic', 'Basic'], ['mobile', 'Mobile & Native'], ['storage', 'Storage & Cloud Files'], ['ecommerce', 'E-Commerce'], ['shop', 'Online Shop'], ['social', 'Social & Chat'], ['clinic', 'Clinic'], ['gym', 'Gym'], ['resto', 'Restaurant'], ['hotel', 'Hotel'], ['property', 'Property'], ['salon', 'Salon & Spa'], ['food', 'Food Delivery'], ['coaching', 'Coaching & School'], ['money', 'Money Manager'], ['media', 'Media'], ['form', 'Form'], ['layout', 'Layout widgets'],
   ['forms2', 'Advanced form'], ['nav', 'Navigation'], ['content', 'Content'], ['data', 'Charts & data'], ['external', 'Maps & web'], ['phone', 'Phone features'], ['small', 'Small'], ['sections', 'Page sections'], ['pro', 'Pro UI'],
 ];
 

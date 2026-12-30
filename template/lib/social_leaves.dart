@@ -453,7 +453,9 @@ class _SocialState extends State<_Social> {
     if (source == 'saved') list = list.where((x) => rows('saved_mine').any((s) => s['post'] == x['id'])).toList();
     if (source == 'one') list = list.where((x) => x['id'] == pickedOf('post')).toList();
     final none = source == 'saved' ? 'Nothing saved yet' : source == 'following' ? 'Follow people to see their posts here' : source == 'one' ? 'This post was removed' : 'No posts yet. Be the first!';
+    final made = _b(widget.p, 'header', false) ? _kindOf('social', _s(widget.p, 'made', '')) : null;
     return stack([
+      if (made != null) _kindTop(made, bare: true, accent: color, name: '', place: '', onCta: () => go('create'), onProfile: () {}),
       if (source == 'all') ...[
         if (look == 'photo' || look == 'pop')
           SingleChildScrollView(

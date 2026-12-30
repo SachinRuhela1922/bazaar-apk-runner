@@ -1,3 +1,4 @@
+import { kindLook } from './kinds.js';
 // The fixed backend of the social and chat app. Screens may change; these tables and rules do not.
 // Who wrote a post or a message is always worked out on the server, never taken from the app.
 // Chat messages have no list API: they are only read through logic that checks you are in the chat.
@@ -234,8 +235,26 @@ export const SOCIAL_APIS = [
   chatOpen, chatList, chatMessages, chatSend, alerts, eraseMe, adminBan, adminRemovePost,
 ];
 
+// The first posts of one kind of community: [writer, words]. Their pictures are that kind's photos.
+const OF_KIND = {
+  college: [[1, 'Hack night on Friday in the lab block. Bring a laptop.'], [2, 'Cultural fest auditions are open this week.'], [3, 'Sharing my DBMS unit 3 notes. Ask if you want them.'], [1, 'Lost ID card near hostel 4. Please message me.']],
+  fitness: [[1, '5 km at the park tomorrow, 6 AM. Who is in?'], [2, 'New personal best this morning. Slow and steady works.'], [3, 'Sunday ride, 40 km. Beginners welcome.'], [1, 'Day 30 of my streak. Keep going, everyone.']],
+  creators: [[1, 'Finished a new watercolour series today.'], [2, 'Fourth batch of clay pots out of the kiln.'], [3, 'Trying linocut prints for the first time. Thoughts?'], [1, 'Looking for someone to photograph my work.']],
+  society: [[0, 'Water supply will be off from 10 to 12 tomorrow.'], [1, 'Sofa for sale, B-204. Good condition.'], [2, 'Can anyone suggest a plumber?'], [3, 'Yoga in the park group, 7 AM daily.']],
+};
+
 /** A few posts so a new app does not open empty. */
-export const socialSample = () => {
+export const socialSample = (kind = '') => {
+  const usual = plainSample();
+  if (!OF_KIND[kind]) return usual;
+  const photos = kindLook('social', kind).photos;
+  return {
+    profiles: usual.profiles.map((p) => (p.name === 'Team' ? p : { ...p, bio: 'Member' })),
+    posts: [usual.posts[0], ...OF_KIND[kind].map(([by, text], i) => ({ by, text, image: i < 3 ? photos[i] : '' })), usual.posts.at(-1)],
+  };
+};
+
+const plainSample = () => {
   const art = (id, w = 700) => `https://images.unsplash.com/photo-${id}?auto=format&fit=crop&w=${w}&q=75`;
   const person = (name, bio, photo, posts) => ({ name, bio, photo: art(photo, 160), followers: 0, following: 0, posts });
   return {

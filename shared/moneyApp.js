@@ -1,5 +1,6 @@
 // Builds a complete money manager app (screens) for the fixed backend in moneyBackend.js.
 import { defaultProps } from './components.js';
+import { KINDS, kindLook } from './kinds.js';
 
 /** The ready designs: each lays the same app out differently. */
 export const MONEY_LOOKS = [
@@ -27,16 +28,19 @@ export function readMoneyPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
+  const kind = KINDS.money.find((k) => new RegExp(`\\b(${k.words})\\b`).test(low));
   const look = MONEY_LOOKS.find((l) => new RegExp(`\\b${l.id} design\\b`).test(low))?.id
+    || kind?.base
     || (/\b(udhaar|udhar|khata|passbook|simple)\b/.test(low) ? 'passbook' : /\b(chart|report|budget|analytics)\b/.test(low) ? 'rings' : /\b(student|college|pocket|fun)\b/.test(low) ? 'blocks' : 'vault');
-  return { name: named?.[1].trim() || '', color: COLOURS[colour] || MONEY_LOOKS.find((l) => l.id === look).color, look };
+  return { name: named?.[1].trim() || '', color: COLOURS[colour] || kind?.color || MONEY_LOOKS.find((l) => l.id === look).color, look, ...(kind && { kind: kind.id }) };
 }
 
-export function buildMoneyApp({ name = 'My Money', color, look: design = 'vault' } = {}) {
+export function buildMoneyApp({ name = 'My Money', color, look: design = 'vault', kind = '' } = {}) {
+  const made = kindLook('money', kind);
   const look = MONEY_LOOKS.some((l) => l.id === design) ? design : 'vault';
-  const theme = color || MONEY_LOOKS.find((l) => l.id === look).color;
+  const theme = color || made?.color || MONEY_LOOKS.find((l) => l.id === look).color;
   let n = 0;
-  const c = (type, props = {}) => ({ id: `mn-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...(type.startsWith('mn') ? { look } : {}), ...props } });
+  const c = (type, props = {}) => ({ id: `mn-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...(type.startsWith('mn') ? { look, ...(made && { made: kind }) } : {}), ...props } });
   const bar = (title, more = {}) => c('appbar', { text: title, style: 'premium', ...more });
   const text = (t, style = 'body') => c('text', { text: t, style });
   const go = (screen) => ({ type: 'screen', screen, url: '' });
@@ -53,6 +57,16 @@ export function buildMoneyApp({ name = 'My Money', color, look: design = 'vault'
     rings: [balance(), c('mnreport', { compact: true }), quick(), c('mnbudgets', { max: 4 }), txns('recent', 'Recent', 5)],
     blocks: [balance(), quick(), c('mngoals', { max: 2 }), c('mnbills', { max: 3 }), txns('recent', 'Recent', 5)],
   }[look];
+  // A kind of money app: its own header, then what that person opens it for.
+  if (made) {
+    const top = c('mnbalance', { header: true });
+    home.splice(0, home.length, ...{
+      family: [top, quick(), c('mnbudgets', { max: 4 }), c('mnbills', { max: 3 }), txns('recent', 'Recent', 5)],
+      student: [top, quick(), c('mnbudgets', { max: 3 }), c('mngoals', { max: 2 }), txns('recent', 'Recent', 5)],
+      khata: [top, quick(), c('mndebts'), txns('recent', 'Recent', 5)],
+      trip: [top, quick(), txns('recent', 'Trip spends', 8), c('mndebts')],
+    }[kind]);
+  }
   const entry = (id, title, kind) => screen(id, title, [bar(title), c('mnadd', { kind })]);
   const legal = (id, title, body) => screen(id, title, [bar(title), text(title, 'title'), text(body), text('App owner: change this text to your own terms in the editor.', 'caption')]);
 
@@ -85,7 +99,9 @@ export function buildMoneyApp({ name = 'My Money', color, look: design = 'vault'
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
     screen('admin', 'Admin', [bar('App admin', { subtitle: 'Notifications and questions' }), c('mnsupport', { admin: true })], 'admin'),
   ];
-  return { theme: { primary: theme }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  // The money screens are drawn for a light page, so no dark mode button.
+  const light = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
+  return { theme: { primary: theme }, design: light, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
 
 /** The navbar tabs of a design: [screen id, icon]. */

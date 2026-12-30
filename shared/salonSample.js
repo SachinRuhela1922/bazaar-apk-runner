@@ -1,5 +1,11 @@
+import { kindSample } from './kinds.js';
+
 // The menu a new salon starts with, so booking works on the first day. The owner changes it in the app.
-export function salonSample() {
+export function salonSample(kind = '') {
+  return kindSample('salon', kind, usual());
+}
+
+function usual() {
   const s = (name, category, minutes, price, icon) => ({ name, category, minutes, price, icon, details: 'Consultation, the service by a trained expert and a finishing touch.' });
   return {
     services: [

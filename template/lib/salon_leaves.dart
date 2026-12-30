@@ -12,7 +12,8 @@ const _slRed = Color(0xFFDC2626);
 const _slGreen = Color(0xFF15803D);
 const _slAmber = Color(0xFFB45309);
 const _slTones = {'Done': _slGreen, 'Approved': _slGreen, 'Available': _slGreen, 'In chair': Color(0xFF1D4ED8), 'Waiting': _slAmber, 'New': _slAmber, 'Cancelled': _slRed, 'Rejected': _slRed, 'On leave': _slRed, 'Low': _slRed};
-const _slSkins = {
+final _slSkins = {
+  for (final k in _kindsOf('salon')) k.id: (hero: k.hero, tint: k.c('soft'), radius: 18.0),
   'rose': (hero: [Color(0xFF3B1426), Color(0xFF8E3B5E), Color(0xFFD98C8C)], tint: Color(0xFFF9E9EE), radius: 22.0),
   'noir': (hero: [Color(0xFF0B0A0C), Color(0xFF2A2418), Color(0xFFA07D22)], tint: Color(0xFFF8EFD6), radius: 18.0),
   'sage': (hero: [Color(0xFF1C332A), Color(0xFF3F6B5A), Color(0xFF9FBF9D)], tint: Color(0xFFE5F0E8), radius: 20.0),
@@ -33,7 +34,7 @@ String _slService = '', _slStylist = '';
 Widget? _salonLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
   if (type != 'sxhome' && type != 'sxview') return null;
   final view = type == 'sxhome' ? 'home' : _s(p, 'view', 'services');
-  return _Salon(key: ValueKey('sl $view'), view: view, look: _s(p, 'look', 'rose'), env: env, color: _c(p, 'color') ?? primary);
+  return _Salon(key: ValueKey('sl $view'), view: view, look: _s(p, 'look', 'rose'), env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
 }
 
 /// "{title} · {slot}" with the row's values; a part whose values are all empty is left out.
@@ -69,8 +70,8 @@ DateTime _slFirstDay() => _slClock().compareTo(_slSlots.last) >= 0 ? DateTime.no
 String _slMoney(Object? n) => '₹${_n(n).round()}';
 
 class _Salon extends StatefulWidget {
-  const _Salon({super.key, required this.view, required this.look, required this.env, required this.color});
-  final String view, look;
+  const _Salon({super.key, required this.view, required this.look, required this.env, required this.color, this.place = ''});
+  final String view, look, place;
   final LeafEnv env;
   final Color color;
   @override
@@ -427,8 +428,11 @@ class _SalonState extends State<_Salon> {
             child: FilledButton(onPressed: () => go(to), style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _slInk), child: Text(label, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12.5))),
           ),
         );
+    final kind = role == 'user' ? _kindOf('salon', widget.look) : null;
     return col([
-      if (role == 'user')
+      if (kind != null)
+        _kindTop(kind, accent: color, name: first.isEmpty ? 'there' : first, onProfile: () => go('profile'), place: widget.place.isEmpty ? kind.s('name') : widget.place, onCta: () => go('services'), note: next == null ? null : (title: '${next['title']} · ${next['slot']}', sub: 'Token ${next['token']}. Tap to track your turn', onTap: () => go('queue')), rows: [for (final r in services) (title: _str(r['name']), sub: '${r['minutes']} min', price: _slMoney(r['price']), photo: '', onTap: () => go('services'))])
+      else if (role == 'user')
         hero('Hello, ${first.isEmpty ? 'there' : first}', next != null ? '${next['title']} · ${next['slot']}' : offers.isNotEmpty ? '${offers.first['percent']}% off with ${offers.first['code']}' : 'Time for a little care', [
           text(next != null ? '${_slNice(next['day'])} with ${next['who']} · token ${next['token']}' : 'Book in seconds, skip the waiting', size: 12.5, ink: Colors.white),
           white(next != null ? 'Track my turn' : 'Book now', next != null ? 'queue' : 'services'),

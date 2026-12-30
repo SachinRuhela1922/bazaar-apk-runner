@@ -1,5 +1,6 @@
 // Builds a complete social and chat app (screens) for the fixed backend in socialBackend.js.
 import { defaultProps } from './components.js';
+import { KINDS, kindLook } from './kinds.js';
 
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#C2410C', black: '#111827', teal: '#0F766E' };
 const HERO = 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=75';
@@ -19,6 +20,8 @@ const wantedLook = (s) => (/\b(whatsapp|telegram|messenger|messaging|chat(ting)?
 export function isSocialPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   if (/\b(ai|a\.i\.|chat ?bot|bot|assistant|gpt)\b/.test(s)) return false;
+  // "college community app", "society app"
+  if (/\b(college|campus|fitness|running|artists?|creators?|society|neighbou?rhood|colony|mohalla)\b.{0,20}\b(community|network|circle)\b|\b(society|mohalla|neighbou?rhood|colony)\b.{0,20}\b(app|application)\b/.test(s)) return true;
   return /\b(social (media|network|networking|app)|chat(ting)? (app|application)|messag(ing|enger) (app|application)|(like|clone of) (instagram|whatsapp|facebook|twitter|telegram|messenger)|(instagram|whatsapp|facebook|twitter|telegram) (jaisa|jaisi|like|clone)|community app|friends app)\b/.test(s)
     || /(تواصل اجتماعي|تطبيق دردشة|सोशल मीडिया|चैट ऐप)/.test(s);
 }
@@ -28,11 +31,15 @@ export function readSocialPrompt(prompt) {
   const low = s.toLowerCase();
   const colour = Object.keys(COLOURS).find((c) => new RegExp(`\\b${c}\\b`).test(low));
   const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
-  const look = wantedLook(low);
-  return { name: named?.[1].trim() || '', color: COLOURS[colour] || SOCIAL_LOOKS.find((l) => l.id === look).color, look };
+  const kind = KINDS.social.find((k) => new RegExp(`\\b(${k.words})\\b`).test(low));
+  const wanted = wantedLook(low);
+  const look = wanted === 'messenger' ? wanted : kind?.base || wanted; // a chat app stays a chat app
+  const made = look === 'messenger' ? null : kind;
+  return { name: named?.[1].trim() || '', color: COLOURS[colour] || made?.color || SOCIAL_LOOKS.find((l) => l.id === look).color, look, ...(made && { kind: made.id }) };
 }
 
-export function buildSocialApp({ name = 'My Community', color, look: design = 'photo' } = {}) {
+export function buildSocialApp({ name = 'My Community', color, look: design = 'photo', kind = '' } = {}) {
+  const made = kindLook('social', kind);
   const look = SOCIAL_LOOKS.some((l) => l.id === design) ? design : 'photo';
   const messenger = look === 'messenger';
   let n = 0;
@@ -43,7 +50,7 @@ export function buildSocialApp({ name = 'My Community', color, look: design = 'p
   const button = (label, action, variant = 'filled') => c('button', { text: label, action, variant });
   const input = (label, field, more = {}) => c('input', { label, placeholder: label, field, ...more });
   const screen = (id, title, components, role) => ({ id, name: title, components, ...(role ? { role } : {}) });
-  const feed = (source) => c('socfeed', { source });
+  const feed = (source) => c('socfeed', { source, ...(made && { made: kind, header: source === 'all' }) });
   const people = (source) => c('socpeople', { source });
   const welcome = () => c('image', { src: HERO, height: 180, radius: 20 });
 
@@ -80,7 +87,9 @@ export function buildSocialApp({ name = 'My Community', color, look: design = 'p
     screen('admin', 'Moderation', [bar('Moderation', { subtitle: 'Reports from members' }), c('socadmin')], 'admin'),
   ];
   // Every component takes the app's colour from the theme.
-  return { theme: { primary: color || SOCIAL_LOOKS.find((l) => l.id === look).color }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  // The social screens are drawn for a light page, so no dark mode button.
+  const light = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
+  return { theme: { primary: color || made?.color || SOCIAL_LOOKS.find((l) => l.id === look).color }, design: light, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
 }
 
 /** The navbar tabs of a design: [screen id, icon]. */
@@ -89,6 +98,9 @@ export const socialTabs = (look) => (look === 'messenger'
   : [['home', 'home'], ['explore', 'search'], ['create', 'plus'], ['chats', 'chat'], ['profile', 'person']]);
 /** The design an app was made with. */
 export const socialLook = (schema) => (schema?.screens || []).flatMap((s) => s.components || []).find((c) => c.type === 'socfeed')?.props?.look || 'photo';
+
+/** The community an app was made for, so its backend starts with those posts. */
+export const socialKind = (schema) => (schema?.screens || []).flatMap((s) => s.components || []).find((c) => c.type === 'socfeed')?.props?.made || '';
 
 /** True for an app made by buildSocialApp: it wants the social backend. */
 export const isSocialApp = (schema) => (schema?.screens || []).some((s) => s.components?.some((c) => c.type === 'socfeed'));
