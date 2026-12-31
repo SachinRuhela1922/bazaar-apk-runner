@@ -16,7 +16,13 @@ export const GLASS_DESIGNS = [
     glows: [['#FF9EB58C', 100, 0, 70], ['#FFC48A80', 0, 45, 70], ['#D8B4FE66', 80, 100, 65]] },
 ];
 
-export const glassDesignOf = (id) => GLASS_DESIGNS.find((d) => d.id === id) || null;
+// Used by the social app only, so it is not one of the five "design 1-5" of the business apps.
+export const EXTRA_DESIGNS = [
+  { id: 'royal', label: 'Royal ivory', ...light, serif: true, ink: '#171A2C', mut: '#6F6852', accent: '#16265C', on: '#F6E3AB', tone: '#16265C', soft: '#C9A44C33', line: '#C9A44C66', bar: '#F8F2E4', surface: '#F8F2E4', base: ['#FBF7EE', '#F1E8D5'],
+    glows: [['#16265C2E', 0, 0, 70], ['#C9A44C59', 100, 40, 70], ['#C9A44C33', 20, 100, 70]] },
+];
+
+export const glassDesignOf = (id) => [...GLASS_DESIGNS, ...EXTRA_DESIGNS].find((d) => d.id === id) || null;
 
 /** An app kind dressed in a design. 'classic' or nothing leaves the kind as it is. */
 export function glassKind(kind, id) {

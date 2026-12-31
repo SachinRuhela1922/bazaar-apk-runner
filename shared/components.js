@@ -70,7 +70,7 @@ const ACTION_FIELD = { type: 'action', default: null, label: 'When tapped' };
 const RADIUS = (d = 12) => ({ type: 'number', min: 0, max: 60, unit: 'px', default: d, label: 'Corner radius' });
 
 /* Shared fields of the charts. */
-const SOCIAL_LOOK = () => ({ type: 'select', options: [['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
+const SOCIAL_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora Glass'], ['cinema', 'Black Gold Cinema'], ['bento', 'Crystal Bento'], ['ocean', 'Ocean Circles'], ['royal', 'Royal Magazine'], ['photo', 'Photo'], ['timeline', 'Timeline'], ['messenger', 'Messenger'], ['pop', 'Pop']], default: 'photo', label: 'Design' });
 const FOOD_LOOK = () => ({ type: 'select', options: [['spice', 'Spice'], ['quick', 'Quick'], ['bistro', 'Bistro'], ['pop', 'Pop']], default: 'spice', label: 'Design' });
 const FOOD_KIND = () => ({ type: 'select', options: [['', 'Marketplace'], ...KINDS.food.map((k) => [k.id, k.label])], default: '', label: 'Food brand' });
 const COACHING_LOOK = () => ({ type: 'select', options: [['aurora', 'Aurora'], ['emerald', 'Emerald'], ['midnight', 'Midnight gold'], ...KINDS.coaching.map((k) => [k.id, k.label])], default: 'aurora', label: 'Design' });

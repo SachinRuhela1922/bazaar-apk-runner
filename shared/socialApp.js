@@ -1,17 +1,62 @@
 // Builds a complete social and chat app (screens) for the fixed backend in socialBackend.js.
 import { defaultProps } from './components.js';
 import { KINDS, kindLook } from './kinds.js';
+import { glassDesignOf } from './glass.js';
 
 const COLOURS = { red: '#DC2626', green: '#15803D', blue: '#1D4ED8', purple: '#7C3AED', pink: '#BE185D', orange: '#C2410C', black: '#111827', teal: '#0F766E' };
 const HERO = 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=800&q=75';
 
 /** The ready designs: each lays the same app out differently. */
 export const SOCIAL_LOOKS = [
+  { id: 'aurora', label: 'Aurora Glass', hint: 'Stories and glass post cards', color: '#4F7CFF' },
+  { id: 'cinema', label: 'Black Gold Cinema', hint: 'Full-screen pictures, video app style', color: '#E8C670' },
+  { id: 'bento', label: 'Crystal Bento', hint: 'Light dashboard of tiles', color: '#1D5CFF' },
+  { id: 'ocean', label: 'Ocean Circles', hint: 'Chats and circles open first', color: '#2DD4BF' },
+  { id: 'royal', label: 'Royal Magazine', hint: 'Editorial layout in ivory, navy and gold', color: '#16265C' },
   { id: 'photo', label: 'Photo', hint: 'Big pictures, like a photo app', color: '#7C3AED' },
   { id: 'timeline', label: 'Timeline', hint: 'Short posts, one under another', color: '#1D4ED8' },
   { id: 'messenger', label: 'Messenger', hint: 'Chats open first', color: '#0F766E' },
   { id: 'pop', label: 'Pop', hint: 'Bright and playful', color: '#BE185D' },
 ];
+/** The colours of the five glass designs. `design` is the lit background behind the screens (glass.js). Copied in template/lib/social_leaves.dart. */
+export const SOCIAL_SKINS = {
+  aurora: { design: 'aurora', ink: '#F5F7FF', mut: '#A9B4D6', card: '#FFFFFF14', line: '#FFFFFF26', solid: '#1B1738', on: '#FFFFFF', second: '#8B5CF6', radius: 24 },
+  cinema: { design: 'obsidian', ink: '#FBF6EA', mut: '#B8B0A0', card: '#FFFFFF10', line: '#E9C98233', solid: '#17130C', on: '#1A1200', second: '#B8892E', radius: 16 },
+  bento: { design: 'crystal', ink: '#0F1B33', mut: '#5B6785', card: '#FFFFFFC7', line: '#DCE4F7', solid: '#FFFFFF', on: '#FFFFFF', second: '#0EA5E9', radius: 22 },
+  ocean: { design: 'ocean', ink: '#EAFFFB', mut: '#8BB8C2', card: '#7EE8FF17', line: '#7EE8FF2E', solid: '#08252F', on: '#032420', second: '#38BDF8', radius: 30 },
+  royal: { design: 'royal', ink: '#171A2C', mut: '#6F6852', card: '#FFFFFFA8', line: '#C9A44C66', solid: '#F8F2E4', on: '#F6E3AB', second: '#C9A44C', radius: 10 },
+};
+/** The designs that open on the chats. */
+const chatFirst = (look) => look === 'messenger' || look === 'ocean';
+const PLAIN = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
+
+/** The same app in another design: its parts, background, colour and navbar. */
+export function withSocialSkin(schema, look, color) {
+  const skin = SOCIAL_SKINS[look];
+  const made = SOCIAL_LOOKS.find((l) => l.id === look);
+  if (!made) return schema;
+  const primary = color || made.color;
+  const lit = skin && glassDesignOf(skin.design);
+  const screens = schema.screens.map((s) => ({ ...s, components: s.components.map((c) => {
+    if (c.type.startsWith('soc')) return { ...c, props: { ...c.props, look, ...(c.type === 'socfeed' && { header: !skin && !!c.props.made && c.props.source === 'all' }) } };
+    if (c.type === 'appbar') return { ...c, props: { ...c.props, style: skin ? 'glass' : 'premium' } };
+    return c;
+  }) }));
+  const bar = schema.navbar;
+  const paint = skin ? { bg: skin.solid, on: primary, off: skin.mut, line: skin.line.slice(0, 7) } : { bg: '#FFFFFF', on: primary, off: '#64748B', line: '#E7EBF5' };
+  const navbar = bar && { ...bar, background: { ...bar.background, type: 'solid', color: paint.bg }, item: { ...bar.item, activeText: paint.on, inactiveText: paint.off }, icon: { ...bar.icon, active: paint.on, inactive: paint.off }, border: { ...bar.border, color: paint.line } };
+  const design = skin ? { ...PLAIN, mode: lit.dark ? 'dark' : 'light', surface: lit.surface, cardBg: skin.solid, textColor: skin.ink, radius: skin.radius > 20 ? 20 : 16, backdrop: skin.design } : PLAIN;
+  return { ...schema, screens, theme: { ...schema.theme, primary }, design, ...(navbar ? { navbar } : {}) };
+}
+
+/** The design named in the words: "design 3", "cinema". '' when none is. */
+export function socialDesignIn(text) {
+  const s = String(text || '').toLowerCase();
+  const n = /\bdesign\s*(?:no\.?\s*)?([1-5])\b/.exec(s);
+  if (n) return Object.keys(SOCIAL_SKINS)[Number(n[1]) - 1];
+  return SOCIAL_LOOKS.map((l) => l.id).find((id) => new RegExp(`\\b${id}\\b`).test(s)) || '';
+}
+
 const wantedLook = (s) => (/\b(whatsapp|telegram|messenger|messaging|chat(ting)? (app|application))\b|चैट|دردشة/.test(s) ? 'messenger'
   : /\b(twitter|threads|timeline|forum|discussion|community|news)\b/.test(s) ? 'timeline'
     : /\b(friends|college|school|fun|youth|party|pop|colou?rful)\b/.test(s) ? 'pop' : 'photo');
@@ -33,15 +78,16 @@ export function readSocialPrompt(prompt) {
   const named = /(?:called|named|naam|باسم)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!،]|$|\s+(?:with|in|for|and|color|colour|colou?r|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   const kind = KINDS.social.find((k) => new RegExp(`\\b(${k.words})\\b`).test(low));
   const wanted = wantedLook(low);
-  const look = wanted === 'messenger' ? wanted : kind?.base || wanted; // a chat app stays a chat app
-  const made = look === 'messenger' ? null : kind;
-  return { name: named?.[1].trim() || '', color: COLOURS[colour] || made?.color || SOCIAL_LOOKS.find((l) => l.id === look).color, look, ...(made && { kind: made.id }) };
+  const base = wanted === 'messenger' ? wanted : kind?.base || wanted; // a chat app stays a chat app
+  const made = base === 'messenger' ? null : kind;
+  const look = socialDesignIn(low) || (/\b(video|videos|reels?|tiktok|youtube|creators?)\b/.test(low) ? 'cinema' : { photo: 'aurora', timeline: 'royal', messenger: 'ocean', pop: 'bento' }[base]);
+  return { name: named?.[1].trim() || '', color: COLOURS[colour] || SOCIAL_LOOKS.find((l) => l.id === look).color, look, ...(made && { kind: made.id }) };
 }
 
-export function buildSocialApp({ name = 'My Community', color, look: design = 'photo', kind = '' } = {}) {
+export function buildSocialApp({ name = 'My Community', color, look: design = 'aurora', kind = '' } = {}) {
   const made = kindLook('social', kind);
-  const look = SOCIAL_LOOKS.some((l) => l.id === design) ? design : 'photo';
-  const messenger = look === 'messenger';
+  const look = SOCIAL_LOOKS.some((l) => l.id === design) ? design : 'aurora';
+  const messenger = chatFirst(look);
   let n = 0;
   const c = (type, props = {}) => ({ id: `soc-${type}-${(n += 1)}`, type, props: { ...defaultProps(type), ...(type.startsWith('soc') ? { look } : {}), ...props } });
   const bar = (title, more = {}) => c('appbar', { text: title, style: 'premium', ...more });
@@ -86,14 +132,11 @@ export function buildSocialApp({ name = 'My Community', color, look: design = 'p
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
     screen('admin', 'Moderation', [bar('Moderation', { subtitle: 'Reports from members' }), c('socadmin')], 'admin'),
   ];
-  // Every component takes the app's colour from the theme.
-  // The social screens are drawn for a light page, so no dark mode button.
-  const light = { mode: 'light', allowToggle: false, surface: '#FFFFFF', cardBg: '#FFFFFF', textColor: '#0F172A', radius: 16, font: 'sans' };
-  return { theme: { primary: color || made?.color || SOCIAL_LOOKS.find((l) => l.id === look).color }, design: light, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  return withSocialSkin({ theme: {}, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } }, look, color);
 }
 
 /** The navbar tabs of a design: [screen id, icon]. */
-export const socialTabs = (look) => (look === 'messenger'
+export const socialTabs = (look) => (chatFirst(look)
   ? [['home', 'chat'], ['updates', 'sparkles'], ['explore', 'search'], ['profile', 'person']]
   : [['home', 'home'], ['explore', 'search'], ['create', 'plus'], ['chats', 'chat'], ['profile', 'person']]);
 /** The design an app was made with. */
