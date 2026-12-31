@@ -360,3 +360,64 @@ Uint8List _demoWav(int kind) {
   }
   return out.buffer.asUint8List();
 }
+
+/// Piano notes, made on the phone: no sound files. [midi] 60 is middle C.
+class ToneBox {
+  static final Map<String, Future<AudioSource?>> _made = {};
+
+  static Uint8List _wav(int midi, String voice) {
+    const rate = 22050;
+    final seconds = voice == 'Bell' ? 2.0 : 1.4;
+    final count = (rate * seconds).round();
+    final hz = 440 * math.pow(2, (midi - 69) / 12);
+    final parts = switch (voice) {
+      'Organ' => const [(1.0, .5), (2.0, .3), (4.0, .2)],
+      'Bell' => const [(1.0, .5), (2.76, .3), (5.4, .2)],
+      'Flute' => const [(1.0, .85), (2.0, .15)],
+      _ => const [(1.0, .6), (2.0, .25), (3.0, .1), (4.0, .05)],
+    };
+    final data = ByteData(44 + count * 2);
+    void tag(int at, String s) {
+      for (var i = 0; i < 4; i++) {
+        data.setUint8(at + i, s.codeUnitAt(i));
+      }
+    }
+
+    tag(0, 'RIFF');
+    data.setUint32(4, 36 + count * 2, Endian.little);
+    tag(8, 'WAVE');
+    tag(12, 'fmt ');
+    data.setUint32(16, 16, Endian.little);
+    data.setUint16(20, 1, Endian.little);
+    data.setUint16(22, 1, Endian.little);
+    data.setUint32(24, rate, Endian.little);
+    data.setUint32(28, rate * 2, Endian.little);
+    data.setUint16(32, 2, Endian.little);
+    data.setUint16(34, 16, Endian.little);
+    tag(36, 'data');
+    data.setUint32(40, count * 2, Endian.little);
+    final steady = voice == 'Organ' || voice == 'Flute';
+    for (var i = 0; i < count; i++) {
+      final t = i / rate;
+      var sample = 0.0;
+      for (final (k, level) in parts) {
+        sample += level * math.sin(2 * math.pi * hz * k * t);
+      }
+      final attack = math.min(1.0, t / (voice == 'Flute' ? .08 : .006));
+      final fade = steady ? math.min(1.0, (seconds - t) / .25) : math.exp(-t * (voice == 'Bell' ? 2.2 : 3.2)) * math.min(1.0, (seconds - t) / .05);
+      data.setInt16(44 + i * 2, (sample * attack * fade * 14000).round().clamp(-32767, 32767), Endian.little);
+    }
+    return data.buffer.asUint8List();
+  }
+
+  static Future<void> play(int midi, String voice) async {
+    try {
+      if (!SoLoud.instance.isInitialized) await SoLoud.instance.init(bufferSize: 512);
+      final key = '$voice-$midi';
+      final source = await (_made[key] ??= SoLoud.instance.loadMem('tone-$key.wav', _wav(midi, voice)).then<AudioSource?>((s) => s));
+      if (source != null) SoLoud.instance.play(source);
+    } catch (_) {
+      _made.remove('$voice-$midi'); // try again on the next press
+    }
+  }
+}

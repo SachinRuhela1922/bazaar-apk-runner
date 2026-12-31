@@ -37,6 +37,11 @@ const _tlIcons = <String, IconData>{
   'book': Icons.menu_book_outlined,
   'cart': Icons.shopping_cart_outlined,
   'flag': Icons.flag_outlined,
+  'home': Icons.home_work_outlined,
+  'music': Icons.piano,
+  'trophy': Icons.emoji_events_outlined,
+  'play': Icons.play_circle_outline,
+  'game': Icons.sports_esports_outlined,
   'film': Icons.movie_creation_outlined,
 };
 
@@ -51,6 +56,8 @@ Widget? _toolLeaf(BuildContext context, String type, Map<String, dynamic> p, Lea
   final kind = _tlPick('kinds', _s(p, 'look', 'tasks'));
   final design = _tlPick('designs', _s(p, 'design', 'aurora'));
   final stats = type == 'tlview';
+  // The community apps keep their own state: what they show lives on the server, not on the phone.
+  if (kind['engine'] == 'club') return _Club(key: ValueKey('cb ${kind['id']} ${design['id']}'), env: env, kind: kind, design: design, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
   return _Tool(key: ValueKey('tl $stats ${kind['id']} ${design['id']}'), env: env, kind: kind, design: design, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''), stats: stats);
 }
 
@@ -446,6 +453,11 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
   int pick = 0;
   String tab = 'Clips', made = '', madeFor = '';
   double? making;
+  // The piano: the key that is lit, the song being learnt and the tune being recorded.
+  int lit = -1, step = 0, presses = 0, playing = 0;
+  String song = '';
+  List<List<int>>? recording;
+  DateTime recStart = DateTime.now();
 
   @override
   _TlRow get kind => widget.kind;
@@ -1705,6 +1717,8 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
             'pos' => posView(),
             // It has its own header: the home screen's title, or the open project's name.
             'video' => videoView(),
+            'rent' => rentView(),
+            'piano' => pianoView(),
             _ => [
                 title(),
                 ...switch (engine) {

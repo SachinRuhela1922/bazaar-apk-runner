@@ -32,3 +32,7 @@ class LoopEngine {
   Future<void> remove(String file) async {}
   Future<void> loadDemo() async {}
 }
+
+class ToneBox {
+  static Future<void> play(int midi, String voice) async {}
+}

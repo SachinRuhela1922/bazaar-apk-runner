@@ -10,6 +10,7 @@ export { eduKindOf };
 const kindIn = (s) => EDU_KINDS.map((k) => [k.id, new RegExp(`(?:\\b|^)(?:${k.words})\\b`, 'i').exec(s)?.[0].length || 0]).map(([id, n]) => [id, id === 'online' && n ? 1 : n]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 
 export function isEduPrompt(prompt) {
+  if (/\bpiano\b/i.test(String(prompt || ''))) return false; // the piano app teaches songs itself
   const s = String(prompt || '').toLowerCase();
   // A school or coaching institute gets the institute app (coachingApp.js), even when it asks for quizzes.
   if (/\b(school (app|management|erp)|coaching|tuition|institute|academy|student portal|teacher portal|homework|gym|salon|clinic|hospital|restaurant|food|delivery|hotel|property|real estate|online (shop|store)|social|chat app|money manager)\b/.test(s)) return false;

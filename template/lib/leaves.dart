@@ -47,6 +47,9 @@ import 'topbar.dart' show uploadImage;
 
 part 'content_leaves.dart';
 part 'video_leaves.dart';
+part 'rent_leaves.dart';
+part 'piano_leaves.dart';
+part 'club_leaves.dart';
 part 'form_leaves.dart';
 part 'chart_leaves.dart';
 part 'nav_leaves.dart';

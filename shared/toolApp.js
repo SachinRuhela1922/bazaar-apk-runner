@@ -6,10 +6,14 @@ export { toolDesignOf, toolKindOf };
 
 // The longest match wins: "budget planner" is a budget, not a day planner.
 // The word boundary below only knows Latin letters, so Arabic names are matched on their own.
-const kindIn = (s) => (/مونتاج|محرر (ال)?فيديو/.test(s) ? 'videoeditor' : '') || TOOL_KINDS.map((k) => [k.id, new RegExp(`\\b(${k.words})\\b`, 'i').exec(s)?.[0].length || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+const clubIn = (s) => (/tournament|league (app|manager)/.test(s) ? 'tourney' : /bedrock|minecraft|gam(er|ing) (friends?|community|squad)/.test(s) ? 'gamers' : /video (sharing|channel|platform)|youtube (like|jaisa|clone)/.test(s) ? 'channel' : /team (management|manager) ?app|club (management|manager)/.test(s) ? 'squad' : '');
+const kindIn = (s) => clubIn(s) || (/rent(al)?( property)? (management|manager|collection)|tenant (management|manager)|gestion locative|kira+ya/.test(s) ? 'rent' : '') || (/مونتاج|محرر (ال)?فيديو/.test(s) ? 'videoeditor' : '') || TOOL_KINDS.map((k) => [k.id, new RegExp(`\\b(${k.words})\\b`, 'i').exec(s)?.[0].length || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 
 export function isToolPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
+  if (clubIn(s)) return true;
+  // "rental property management" is the landlord's ledger, not a property listing.
+  if (/\b(rent(al)?( property)? (management|manager|collection)|tenant (management|manager)|gestion locative|kira+ya (app|manag\w*|hisaab|hisab))\b/.test(s)) return true;
   // "gym attendance app" or "online shop with inventory" asks for that business, not for the tool.
   if (/\b(online (shop|store)|e-?commerce|food|delivery|restaurant|salon|clinic|hospital|gym|hotel|coaching|school|home ?work|student portal|teacher portal|property|real estate|chat app|social|game|money manager|khata|(wedding|shaadi|marriage) planners?)\b/.test(s)) return false;
   return !!kindIn(s);

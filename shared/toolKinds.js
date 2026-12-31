@@ -1,5 +1,6 @@
 // Productivity and utility apps: 25 apps, each in 5 designs. Everything is saved on the phone: no login, no backend.
 // Read by the builder (toolApp.js), the web preview (ToolLeaves.jsx) and the phone app (scripts/tool-dart.mjs).
+import { clubKindOf } from './clubKinds.js';
 
 /** The five designs. Each one has its own header, list row and button shape, not only its own colours. */
 export const TOOL_DESIGNS = [
@@ -95,6 +96,12 @@ export const TOOL_KINDS = [
     sample: [{ title: 'Read 12 books', target: 12, done_so_far: 7, unit: 'books', date: 90 }, { title: 'Run 100 km', target: 100, done_so_far: 36, unit: 'km', date: 45 }, { title: 'Save for a laptop', target: 60000, done_so_far: 60000, unit: '₹', date: 10 }] }),
   app({ id: 'emi', engine: 'emi', label: 'EMI Calculator', name: 'EMI Easy', color: '#1E40AF', icon: 'calc', design: 'aurora', words: 'emi( calculator)?|loan calculator' }),
   app({ id: 'videoeditor', engine: 'video', label: 'Video Editor', name: 'My Editor', color: '#7C3AED', icon: 'film', design: 'midnight', words: '(video|reels?|montage|photo and video|photo video) (editor|editing|maker|montage)( app)?|montage( app| editor)?|my editor', noun: 'project' }),
+  app({ id: 'rent', engine: 'rent', label: 'Rental Manager', name: 'RentBook', color: '#0F766E', icon: 'home', design: 'aurora', words: 'rent(al)? (management|manager|collection|tracker|book)|tenant (management|manager|tracker)|landlord|kira+ya|gestion locative' }),
+  app({ id: 'piano', engine: 'piano', label: 'Piano', name: 'PianoKeys', color: '#7C3AED', icon: 'music', design: 'midnight', words: 'piano( app| keyboard| lessons?)?|harmonium|xylophone' }),
+  app({ id: 'tourney', engine: 'club', club: clubKindOf('tourney'), label: 'Tournament', name: 'ArenaCup', color: '#DC2626', icon: 'trophy', design: 'pop', words: 'tournaments?( app| manager| registration)?|league (app|manager)' }),
+  app({ id: 'squad', engine: 'club', club: clubKindOf('squad'), label: 'Team Manager', name: 'BaseCamp', color: '#4D7C0F', icon: 'users', design: 'midnight', words: 'team (management|manager|app)|club (management|manager|members?)( app)?|members? (management|manager)' }),
+  app({ id: 'channel', engine: 'club', club: clubKindOf('channel'), label: 'Video Channel', name: 'PlayTube', color: '#E11D48', icon: 'play', design: 'midnight', words: 'video (sharing|channel|platform)( app)?|youtube (like|jaisa|clone)( app)?|tube app' }),
+  app({ id: 'gamers', engine: 'club', club: clubKindOf('gamers'), label: 'Gamer Friends', name: 'SquadUp', color: '#16A34A', icon: 'game', design: 'aurora', words: 'gam(er|ing) (friends?|community|squad)( app)?|minecraft( bedrock)?( friends)?|bedrock friends?' }),
   app({ id: 'resume', engine: 'resume', label: 'Resume Builder', name: 'CVCraft', color: '#334155', icon: 'doc', design: 'mono', words: 'resume( builder| maker| app)?|cv (builder|maker)|biodata maker',
     fields: [f('title', 'Full name'), f('role', 'Job title'), f('phone', 'Mobile', 'phone'), f('email', 'Email'), f('city', 'City'), f('summary', 'About you', 'long'), f('experience', 'Experience (one per line)', 'long'), f('education', 'Education (one per line)', 'long'), f('skills', 'Skills (comma separated)', 'long')],
     sample: [{ title: 'Priya Sharma', role: 'Marketing Executive', phone: '98xxxxxx10', email: 'priya@example.com', city: 'Delhi', summary: 'Three years of running campaigns that bring real customers.', experience: 'Marketing Executive, Bright Media, 2024 to now\nIntern, Studio Nine, 2023', education: 'BBA, Delhi University, 2023', skills: 'SEO, Social media, Writing, Excel' }] }),
