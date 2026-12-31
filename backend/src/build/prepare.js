@@ -143,6 +143,7 @@ export const FEATURES = {
   qrgen: { perms: [] },
   deeplink: { perms: [] },
   loopaudio: { perms: [] },
+  videoedit: { perms: [] },
 };
 
 /** Keeps only the used features: stubs replace the others' code, and their packages leave pubspec.yaml. */
@@ -181,6 +182,11 @@ export function applyFeatures(appDir, used, { schemes = [] } = {}) {
         src = src.replace('</activity>', `            ${filter}\n        </activity>`);
       }
     }
+  }
+  // Saving a video to the gallery needs this on Android 10 and older only.
+  if (used.has('videoedit') && !src.includes('WRITE_EXTERNAL_STORAGE')) {
+    src = src.replace(/<manifest([^>]*)>/, `<manifest$1>\n    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>`)
+      .replace('<application', '<application android:requestLegacyExternalStorage="true"');
   }
   fs.writeFileSync(manifest, src);
   if ([...used].some((f) => FEATURES[f]?.desugar)) enableDesugaring(appDir);
@@ -307,7 +313,8 @@ export function overlayProject(appDir, project, { uploads = [], api = null, log 
     fs.copyFileSync(path.join(TEMPLATE_DIR, 'live/live_main.dart'), path.join(appDir, 'lib/live_main.dart'));
     fs.writeFileSync(path.join(appDir, 'assets/app.json'), '{}');
     allowNetwork(appDir);
-    applyFeatures(appDir, new Set(Object.keys(FEATURES)));
+    // The video engine is left out: it is large and the companion app's pubspec does not carry it.
+    applyFeatures(appDir, new Set(Object.keys(FEATURES).filter((f) => f !== 'videoedit')));
   } else {
     fs.copyFileSync(path.join(TEMPLATE_DIR, 'pubspec.yaml'), path.join(appDir, 'pubspec.yaml'));
     const map = {};

@@ -371,7 +371,7 @@ class _ShopState extends State<_Shop> {
         height: height,
         child: Stack(fit: StackFit.expand, children: [
           pic(b['image']),
-          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.center, end: Alignment.bottomCenter, colors: [Colors.transparent, Color(0xAA000000)]))),
+          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0x1A000000), Color(0x73000000), Color(0xD9000000)], stops: [0, 0.45, 1]))),
           Positioned(
             left: 14,
             right: 14,

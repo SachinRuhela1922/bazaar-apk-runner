@@ -18,6 +18,7 @@ import 'charts.dart';
 import 'countries.dart';
 import 'data.dart';
 import 'features/files.dart';
+import 'features/videoedit.dart' as videoedit;
 import 'features/loopaudio.dart';
 import 'features/location.dart';
 import 'features/map.dart';
@@ -45,6 +46,7 @@ import 'richtext.dart';
 import 'topbar.dart' show uploadImage;
 
 part 'content_leaves.dart';
+part 'video_leaves.dart';
 part 'form_leaves.dart';
 part 'chart_leaves.dart';
 part 'nav_leaves.dart';

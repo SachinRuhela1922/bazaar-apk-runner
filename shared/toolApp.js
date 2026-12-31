@@ -5,7 +5,8 @@ import { TOOL_DESIGNS, TOOL_KINDS, toolDesignOf, toolKindOf } from './toolKinds.
 export { toolDesignOf, toolKindOf };
 
 // The longest match wins: "budget planner" is a budget, not a day planner.
-const kindIn = (s) => TOOL_KINDS.map((k) => [k.id, new RegExp(`\\b(${k.words})\\b`, 'i').exec(s)?.[0].length || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+// The word boundary below only knows Latin letters, so Arabic names are matched on their own.
+const kindIn = (s) => (/مونتاج|محرر (ال)?فيديو/.test(s) ? 'videoeditor' : '') || TOOL_KINDS.map((k) => [k.id, new RegExp(`\\b(${k.words})\\b`, 'i').exec(s)?.[0].length || 0]).filter(([, n]) => n).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
 
 export function isToolPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();

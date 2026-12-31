@@ -3129,6 +3129,7 @@ export function usedFeatures(schema) {
     if (['shoporder', 'shopdetail', 'shopaccount'].includes(c.type)) set.add('share');
     if (c.type === 'tlhome') {
       if (c.props?.look === 'qr') set.add('qrgen');
+      if (c.props?.look === 'videoeditor') { set.add('videoedit'); set.add('share'); }
       if (['qr', 'invoice', 'billing', 'resume'].includes(c.props?.look)) set.add('share');
     }
     if (c.type === 'qrgenerator' && c.props?.allowShare !== false) set.add('share');

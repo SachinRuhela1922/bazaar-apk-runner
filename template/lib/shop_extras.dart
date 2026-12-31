@@ -58,7 +58,16 @@ extension _ShopExtras on _ShopState {
       ('compare', Icons.balance_outlined, 'Compare products'), ('subscriptions', Icons.event_repeat, 'Reorder reminders'), ('notifications', Icons.notifications_none, 'Notifications'),
       ('help', Icons.chat_bubble_outline, 'Help and support'), ('privacy', Icons.lock_outline, 'Privacy and terms'), if (AppData.instance.mayOpen('admin')) ('admin', Icons.storefront_outlined, 'Shop admin'),
     ];
+    final who = _str(me?['name']);
     return stack([
+      Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(18), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, color.withValues(alpha: 0.67)])),
+        child: Row(spacing: 14, children: [
+          CircleAvatar(radius: 28, backgroundColor: Colors.white, child: Text(who.isEmpty ? 'Y' : who.characters.first.toUpperCase(), style: TextStyle(color: color, fontSize: 24, fontWeight: FontWeight.w900))),
+          Expanded(child: stack([label(who.isEmpty ? 'Hello!' : who, size: 18, weight: FontWeight.w800, ink: Colors.white), label(_str(me?['phone']).isEmpty ? 'Your orders and details are here' : _str(me?['phone']), size: 12, ink: Colors.white)], 0)),
+        ]),
+      ),
       if (loaded('profile_mine'))
         box(stack([
           label('My profile', weight: FontWeight.w800),

@@ -37,6 +37,7 @@ const _tlIcons = <String, IconData>{
   'book': Icons.menu_book_outlined,
   'cart': Icons.shopping_cart_outlined,
   'flag': Icons.flag_outlined,
+  'film': Icons.movie_creation_outlined,
 };
 
 final Map<String, dynamic> _tlAll = (jsonDecode(_tlConfig) as Map).cast<String, dynamic>();
@@ -441,6 +442,10 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
   String filter = 'All', day = _tlDay(), armed = '';
   final cart = <String, int>{};
   Timer? tick;
+  // The video editor: the clip in hand, the open tool, the export under way and the last MP4.
+  int pick = 0;
+  String tab = 'Clips', made = '';
+  double? making;
 
   @override
   _TlRow get kind => widget.kind;
@@ -1745,6 +1750,8 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
         : switch (engine) {
             'list' => id == 'notes' ? notesView() : listView(),
             'pos' => posView(),
+            // It has its own header: the home screen's title, or the open project's name.
+            'video' => videoView(),
             _ => [
                 title(),
                 ...switch (engine) {

@@ -679,7 +679,7 @@ class _FoodState extends State<_Food> {
                 height: tall,
                 child: Stack(fit: StackFit.expand, children: [
                   pic(b['image'], h: tall),
-                  DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [(look == 'pop' ? color : Colors.black).withValues(alpha: 0.82), Colors.transparent]))),
+                  DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(colors: [(look == 'pop' ? color : Colors.black).withValues(alpha: 0.94), (look == 'pop' ? color : Colors.black).withValues(alpha: 0.7), (look == 'pop' ? color : Colors.black).withValues(alpha: 0.25)], stops: const [0, 0.55, 1]))),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, spacing: 8, children: [
@@ -891,16 +891,22 @@ class _FoodState extends State<_Food> {
       card(stack([
         label(_str(r['name']).isEmpty ? 'Your order' : _str(r['name']), size: 15, weight: FontWeight.w800),
         for (final (l, d) in lines)
-          Row(spacing: 10, children: [
-            vegMark(d['veg']),
+          // The dish name gets the full width; the stepper sits under it.
+          Row(crossAxisAlignment: CrossAxisAlignment.start, spacing: 10, children: [
+            Padding(padding: const EdgeInsets.only(top: 3), child: vegMark(d['veg'])),
             Expanded(
               child: stack([
-                label(_str(d['name']), weight: FontWeight.w600),
+                label(_str(d['name']), weight: FontWeight.w700),
                 label([if (l['large'] == true) 'Large', if (l['extra1'] == true) '+ ${d['extra1']}', if (l['extra2'] == true) '+ ${d['extra2']}', if (_str(l['note']).isNotEmpty) _str(l['note'])].join(' · '), size: 11, ink: _shopMuted),
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                    stepper(_n(l['qty']).toInt(), (n) => change(l, n)),
+                    label(_fdMoney(_fdUnit(l, d) * _n(l['qty'])), size: 14, weight: FontWeight.w800),
+                  ]),
+                ),
               ], 0),
             ),
-            stepper(_n(l['qty']).toInt(), (n) => change(l, n)),
-            SizedBox(width: 52, child: label(_fdMoney(_fdUnit(l, d) * _n(l['qty'])), weight: FontWeight.w800, align: TextAlign.right)),
           ]),
         if (r['id'] != null) InkWell(onTap: () => open('restaurant', 'restaurant', r), child: label('+ Add more items', weight: FontWeight.w800, ink: color)),
       ])),
