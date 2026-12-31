@@ -878,6 +878,145 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     ];
   }
 
+  // ---- notes: cards, and a full page to write on ----
+
+  static const _shades = [null, Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFF3B82F6), Color(0xFFEC4899), Color(0xFF8B5CF6)];
+  int shadeOf(_TlRow r) => _n(r['shade']).toInt().clamp(0, _shades.length - 1);
+  Color tint(int i) => _shades[i] == null ? panel : Color.alphaBlend(_shades[i]!.withValues(alpha: dark ? .26 : .16), panel);
+
+  void openNote(_TlRow r) {
+    ctl('n title').text = _str(r['title']);
+    ctl('n note').text = _str(r['note']);
+    setState(() => edit = r);
+  }
+
+  /// Every change is saved at once; a note with nothing written is not kept.
+  void changeNote([_TlRow more = const {}]) {
+    final next = <String, dynamic>{...edit!, ...more, 'title': ctl('n title').text, 'note': ctl('n note').text};
+    edit = next;
+    final blank = _str(next['title']).trim().isEmpty && _str(next['note']).trim().isEmpty;
+    final had = rows.any((r) => r['id'] == next['id']);
+    if (blank) {
+      if (had) {
+        saveRows(rows.where((r) => r['id'] != next['id']).toList());
+      } else {
+        setState(() {});
+      }
+      return;
+    }
+    saveRows(had ? [for (final r in rows) r['id'] == next['id'] ? next : r] : [next, ...rows]);
+  }
+
+  Widget noteCard(_TlRow r) {
+    final corner = BorderRadius.circular(math.min(radius, 16));
+    final title = _str(r['title']), body = _str(r['note']);
+    return Material(
+      color: tint(shadeOf(r)),
+      shape: RoundedRectangleBorder(borderRadius: corner, side: BorderSide(color: line)),
+      child: InkWell(
+        borderRadius: corner,
+        onTap: () => openNote(r),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: col([
+            if (r['pinned'] == true) text('PINNED', size: 9.5, weight: FontWeight.w800, color: tone),
+            if (title.isNotEmpty) Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: style(14, weight: FontWeight.w800, title: true)),
+            if (body.isNotEmpty) Text(body, maxLines: 6, overflow: TextOverflow.ellipsis, style: style(12, color: mut)),
+            text([_str(r['tag']), _tlNice(r['date'])].where((s) => s.isNotEmpty).join(' · '), size: 10.5, color: mut),
+          ], gap: 6),
+        ),
+      ),
+    );
+  }
+
+  Widget noteEditor() {
+    final r = edit!;
+    final body = ctl('n note').text.trim();
+    final words = body.isEmpty ? 0 : body.split(RegExp(r'\s+')).length;
+    final whole = [ctl('n title').text, ctl('n note').text].where((s) => s.trim().isNotEmpty).join('\n\n');
+    void done() => setState(() => edit = null);
+    Widget field(String key, String hint, TextStyle look, {int? lines = 1, int? atLeast}) => TextField(
+          controller: ctl(key),
+          onChanged: (_) => changeNote(),
+          maxLines: lines,
+          minLines: atLeast,
+          keyboardType: lines == 1 ? null : TextInputType.multiline,
+          textCapitalization: TextCapitalization.sentences,
+          style: look,
+          decoration: InputDecoration.collapsed(hintText: hint, hintStyle: look.copyWith(color: mut)),
+        );
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped && mounted) done();
+      },
+      child: col([
+        Row(children: [
+          small('Done', done, ghost: true),
+          const Spacer(),
+          small(r['pinned'] == true ? 'Unpin' : 'Pin', () => changeNote({'pinned': r['pinned'] != true}), ghost: true),
+          const SizedBox(width: 6),
+          small('Share', () {
+            if (whole.isNotEmpty) share(whole);
+          }, ghost: true),
+          const SizedBox(width: 6),
+          small('Delete', () {
+            if (!sure('${r['id']}')) return;
+            saveRows(rows.where((x) => x['id'] != r['id']).toList());
+            done();
+          }, ghost: true, tint: _tlRed),
+        ]),
+        Container(
+          padding: const EdgeInsets.all(15),
+          decoration: BoxDecoration(color: tint(shadeOf(r)), borderRadius: BorderRadius.circular(math.min(radius, 18)), border: Border.all(color: line)),
+          child: col([
+            field('n title', 'Title', style(21, weight: FontWeight.w800, title: true), lines: null),
+            muted('${_tlNice(r['date'])} · $words ${words == 1 ? 'word' : 'words'}'),
+            field('n note', 'Start writing...', style(14.5).copyWith(height: 1.65), lines: null, atLeast: 14),
+          ], gap: 8),
+        ),
+        Wrap(spacing: 8, runSpacing: 8, children: [for (final t in options('tag')) small(t, () => changeNote({'tag': t}), ghost: r['tag'] != t)]),
+        Wrap(spacing: 10, runSpacing: 10, children: [
+          for (var i = 0; i < _shades.length; i++)
+            GestureDetector(
+              onTap: () => changeNote({'shade': i}),
+              child: Container(width: 30, height: 30, decoration: BoxDecoration(shape: BoxShape.circle, color: _shades[i] ?? panel, border: Border.all(color: shadeOf(r) == i ? ink : mut, width: shadeOf(r) == i ? 3 : 1))),
+            ),
+        ]),
+      ], gap: 10),
+    );
+  }
+
+  List<Widget> notesView() {
+    if (edit != null) return [noteEditor()];
+    final tags = options('tag');
+    final q = ctl('q').text.toLowerCase();
+    final found = rows.where((r) => (filter == 'All' || r['tag'] == filter) && '${r['title']} ${r['note']} ${r['tag']}'.toLowerCase().contains(q));
+    final shown = [...found.where((r) => r['pinned'] == true), ...found.where((r) => r['pinned'] != true)];
+    final loud = d['hero'] == 'gradient' || d['hero'] == 'block';
+    final fg = loud ? Colors.white : ink;
+    return [
+      Container(
+        padding: loud ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(vertical: 4),
+        decoration: loud ? BoxDecoration(color: color, borderRadius: BorderRadius.circular(math.min(radius + 4, 22))) : null,
+        child: col([
+          text(place.isEmpty ? _str(kind['name']) : place, size: 24, weight: FontWeight.w800, color: fg, title: true),
+          text('${rows.length} ${rows.length == 1 ? 'note' : 'notes'}', size: 12, color: fg.withValues(alpha: .75)),
+        ], gap: 0),
+      ),
+      TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search notes')),
+      pills(['All', ...tags], filter, (x) => setState(() => filter = x)),
+      button('+ New note', () => openNote({'id': '${DateTime.now().microsecondsSinceEpoch}', 'title': '', 'note': '', 'tag': filter == 'All' ? tags.first : filter, 'date': _tlDay(), 'pinned': false, 'shade': 0})),
+      if (shown.isEmpty) empty(rows.isEmpty ? 'No notes yet. Write your first one.' : 'Nothing matches here'),
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        for (var side = 0; side < 2; side++) ...[
+          if (side > 0) const SizedBox(width: 10),
+          Expanded(child: col([for (var i = side; i < shown.length; i += 2) noteCard(shown[i])], gap: 10)),
+        ],
+      ]),
+    ];
+  }
+
   // ---- list and till ----
 
   List<Widget> listView() {
@@ -1316,7 +1455,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     final children = widget.stats
         ? statsView()
         : switch (engine) {
-            'list' => listView(),
+            'list' => id == 'notes' ? notesView() : listView(),
             'pos' => posView(),
             _ => [
                 title(),

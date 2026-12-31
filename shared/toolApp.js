@@ -10,7 +10,7 @@ const kindIn = (s) => TOOL_KINDS.map((k) => [k.id, new RegExp(`\\b(${k.words})\\
 export function isToolPrompt(prompt) {
   const s = String(prompt || '').toLowerCase();
   // "gym attendance app" or "online shop with inventory" asks for that business, not for the tool.
-  if (/\b(online (shop|store)|e-?commerce|food|delivery|restaurant|salon|clinic|hospital|gym|hotel|coaching|school|home ?work|student portal|teacher portal|property|real estate|chat app|social|game|money manager|khata)\b/.test(s)) return false;
+  if (/\b(online (shop|store)|e-?commerce|food|delivery|restaurant|salon|clinic|hospital|gym|hotel|coaching|school|home ?work|student portal|teacher portal|property|real estate|chat app|social|game|money manager|khata|(wedding|shaadi|marriage) planners?)\b/.test(s)) return false;
   return !!kindIn(s);
 }
 
