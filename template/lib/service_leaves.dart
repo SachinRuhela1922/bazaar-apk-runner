@@ -38,8 +38,8 @@ String _svPicked = '';
 Widget? _serviceLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
   if (type != 'svhome' && type != 'svview') return null;
   final view = type == 'svhome' ? 'home' : _s(p, 'view', 'book');
-  final kind = _svKind(_s(p, 'look', 'laundry'));
-  return _Service(key: ValueKey('sv $view ${kind['id']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
+  final kind = glassKind(_svKind(_s(p, 'look', 'laundry')), p['design']);
+  return _Service(key: ValueKey('sv $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
 }
 
 String _svDay(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -85,10 +85,11 @@ class _ServiceState extends State<_Service> {
   Color get mut => hex('mut');
   Color get line => hex('line');
   Color get panel => hex('card');
+  Color get menu => kind['glass'] == true ? glassHex(kind['menu']) : panel;
   Color get soft => hex('soft');
   bool get dark => kind['dark'] == true;
   bool get own => color.toARGB32() == hex('color').toARGB32();
-  Color get tone => dark || own ? (dark ? color : hex('tone')) : color;
+  Color get tone => kind['glass'] == true && own ? hex('tone') : dark || own ? (dark ? color : hex('tone')) : color;
   Color get on => own ? hex('on') : Colors.white;
   String? get serif => kind['serif'] == true ? 'serif' : null;
   List<String> get steps => [for (final s in kind['steps'] as List) '$s'];
@@ -243,7 +244,10 @@ class _ServiceState extends State<_Service> {
       color: panel,
       shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: edge ?? line, width: edge == null ? 1 : 1.5)),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)),
+      child: Ink(
+        decoration: BoxDecoration(gradient: glassShine(kind['glass'] == true, kind['dark'] == true)),
+        child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)),
+      ),
     );
   }
 
@@ -307,7 +311,7 @@ class _ServiceState extends State<_Service> {
         key: ValueKey('$k ${chosen[k]} ${options.length}'),
         initialValue: options.any((o) => o.$1 == chosen[k]) ? chosen[k] : null,
         isExpanded: true,
-        dropdownColor: panel,
+        dropdownColor: menu,
         decoration: deco(label),
         hint: Text(label, style: style(13, color: mut)),
         items: [for (final o in options) DropdownMenuItem(value: o.$1, child: Text(o.$2, style: style(13)))],
@@ -380,7 +384,7 @@ class _ServiceState extends State<_Service> {
     if (layout == 'arch') {
       return Container(
         padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
-        decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(28)),
+        decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(28), border: kind['glass'] == true ? Border.all(color: line) : null),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
           title(ink, TextAlign.center),
           const SizedBox(height: 12),
@@ -659,7 +663,7 @@ class _ServiceState extends State<_Service> {
           key: ValueKey('give $id ${j['worker']} ${workers.length}'),
           initialValue: workers.any((m) => m['uid'] == j['worker']) ? _str(j['worker']) : null,
           isExpanded: true,
-          dropdownColor: panel,
+          dropdownColor: menu,
           decoration: deco('Give to ${worker.toLowerCase()}'),
           hint: Text('Give to ${worker.toLowerCase()}', style: style(13, color: mut)),
           items: [for (final m in workers) DropdownMenuItem(value: _str(m['uid']), child: Text(_str(m['name']), style: style(13)))],

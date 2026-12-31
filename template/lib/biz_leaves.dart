@@ -32,8 +32,8 @@ String _bzPicked = '';
 Widget? _bizLeaf(BuildContext context, String type, Map<String, dynamic> p, LeafEnv env, Color primary) {
   if (type != 'bzhome' && type != 'bzview') return null;
   final view = type == 'bzhome' ? 'home' : _s(p, 'view', 'items');
-  final kind = _bzKind(_s(p, 'look', 'carrental'));
-  return _Biz(key: ValueKey('bz $view ${kind['id']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
+  final kind = glassKind(_bzKind(_s(p, 'look', 'carrental')), p['design']);
+  return _Biz(key: ValueKey('bz $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
 }
 
 String _bzDay(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -88,9 +88,10 @@ class _BizState extends State<_Biz> {
   Color get mut => hex('mut');
   Color get line => hex('line');
   Color get panel => hex('card');
+  Color get menu => kind['glass'] == true ? glassHex(kind['menu']) : panel;
   Color get soft => hex('soft');
   bool get own => color.toARGB32() == hex('color').toARGB32();
-  Color get tone => kind['dark'] == true || !own ? color : hex('tone');
+  Color get tone => kind['glass'] == true && own ? hex('tone') : kind['dark'] == true || !own ? color : hex('tone');
   Color get on => own ? hex('on') : Colors.white;
   String? get serif => kind['serif'] == true ? 'serif' : null;
   List<String> strings(String k) => [for (final s in kind[k] as List) '$s'];
@@ -263,7 +264,10 @@ class _BizState extends State<_Biz> {
       color: panel,
       shape: RoundedRectangleBorder(borderRadius: r, side: BorderSide(color: line)),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)),
+      child: Ink(
+        decoration: BoxDecoration(gradient: glassShine(kind['glass'] == true, kind['dark'] == true)),
+        child: InkWell(onTap: onTap, child: Padding(padding: pad, child: child)),
+      ),
     );
   }
 
@@ -460,7 +464,7 @@ class _BizState extends State<_Biz> {
 
   Widget hero() => pic(
         _str(info?['photo']).isEmpty ? kindPhoto(0) : _str(info?['photo']),
-        height: 215,
+        height: 225,
         radius: 24,
         child: Container(
           padding: const EdgeInsets.all(17),
@@ -767,7 +771,7 @@ class _BizState extends State<_Biz> {
           key: ValueKey('give $id ${o['worker']} ${workers.length}'),
           initialValue: workers.any((m) => m['uid'] == o['worker']) ? _str(o['worker']) : null,
           isExpanded: true,
-          dropdownColor: panel,
+          dropdownColor: menu,
           decoration: deco('Give to ${staff.toLowerCase()}'),
           hint: Text('Give to ${staff.toLowerCase()}', style: style(13, color: mut)),
           items: [for (final m in workers) DropdownMenuItem(value: _str(m['uid']), child: Text(_str(m['name']), style: style(13)))],

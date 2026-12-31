@@ -39,6 +39,7 @@ import 'features/contacts.dart';
 import 'features/qrgen.dart';
 import 'features/deeplink.dart';
 import 'forms.dart';
+import 'glass.dart';
 import 'navbar.dart' show hexColor, navIcons;
 import 'richtext.dart';
 import 'topbar.dart' show uploadImage;

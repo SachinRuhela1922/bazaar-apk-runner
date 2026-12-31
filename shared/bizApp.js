@@ -1,4 +1,5 @@
 // Builds the screens of a rental, project, courier, visiting card, directory or marketplace app (bizBackend.js).
+import { glassDesignIn, usualDesign, withGlassDesign } from './glass.js';
 import { defaultProps } from './components.js';
 import { BIZ_KINDS, bizKindOf } from './bizKinds.js';
 
@@ -16,7 +17,7 @@ export function readBizPrompt(prompt) {
   const s = String(prompt || '').slice(0, 1000);
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   const look = kindIn(s.toLowerCase()) || BIZ_KINDS[0].id;
-  return { name: named?.[1].trim() || '', color: bizKindOf(look).color, look };
+  return { name: named?.[1].trim() || '', look, design: glassDesignIn(prompt) || usualDesign(look) };
 }
 
 /** The screens of each engine: [id, title]. */
@@ -36,7 +37,7 @@ const TABS = {
   listing: [['home', 'home'], ['saved', 'heart'], ['post', 'plus'], ['orders', 'mail'], ['profile', 'person']],
 };
 
-export function buildBizApp({ name, color, look: id } = {}) {
+export function buildBizApp({ name, color, look: id, design } = {}) {
   const kind = bizKindOf(id);
   const look = kind.id;
   const place = name || kind.name;
@@ -63,14 +64,17 @@ export function buildBizApp({ name, color, look: id } = {}) {
       input('Email', 'email', { keyboard: 'email', required: true }), button('Send code', { type: 'forgot' }, 'outlined'),
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
   ];
-  return {
+  return withGlassDesign({
     theme: { primary: color || kind.color, surface: kind.surface },
     design: { mode: kind.dark ? 'dark' : 'light', allowToggle: false, surface: kind.surface, cardBg: kind.card, textColor: kind.ink, radius: 16, font: 'sans' },
     screens,
     // A visiting card opens for anyone, without an account.
     backend: { requireLogin: kind.engine !== 'card', loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' },
-  };
+  }, design || usualDesign(look), kind);
 }
+
+/** The same app in another design. */
+export const withBizDesign = (schema, id) => withGlassDesign(schema, id, bizKindOf(bizKind(schema)));
 
 const homeOf = (schema) => (schema?.screens || []).flatMap((s) => s.components || []).find((c) => c.type === 'bzhome');
 

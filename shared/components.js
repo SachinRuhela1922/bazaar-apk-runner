@@ -20,6 +20,7 @@ import { SERVICE_KINDS } from './serviceKinds.js';
 import { BIZ_KINDS } from './bizKinds.js';
 import { TOOL_DESIGNS, TOOL_KINDS } from './toolKinds.js';
 import { EDU_KINDS } from './eduKinds.js';
+import { GLASS_DESIGNS } from './glass.js';
 import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
 import { GYM_SCREENS, GYM_VIEWS } from './gymViews.js';
 import { RESTO_SCREENS, RESTO_VIEWS } from './restoViews.js';
@@ -88,6 +89,7 @@ const SERVICE_LOOK = () => ({ type: 'select', options: SERVICE_KINDS.map((k) => 
 const SERVICE_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['technician', 'Technician'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const BIZ_LOOK = () => ({ type: 'select', options: BIZ_KINDS.map((k) => [k.id, k.label]), default: 'carrental', label: 'Business' });
 const BIZ_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['staff', 'Team member'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const GLASS_DESIGN = () => ({ type: 'select', options: [['classic', 'Classic'], ...GLASS_DESIGNS.map((d) => [d.id, d.label])], default: 'classic', label: 'Design' });
 const TOOL_LOOK = () => ({ type: 'select', options: TOOL_KINDS.map((k) => [k.id, k.label]), default: 'tasks', label: 'App' });
 const TOOL_DESIGN = () => ({ type: 'select', options: TOOL_DESIGNS.map((d) => [d.id, d.label]), default: 'aurora', label: 'Design' });
 const SALON_LOOK = () => ({ type: 'select', options: [['rose', 'Rose luxe'], ['noir', 'Black gold'], ['sage', 'Sage spa'], ...KINDS.salon.map((k) => [k.id, k.label])], default: 'rose', label: 'Design' });
@@ -118,7 +120,7 @@ export const COMPONENTS = {
   /* ---------- basic (existing types keep their prop names) ---------- */
   appbar: { group: 'basic', label: 'App bar', fields: {
     text: { type: 'text', max: 60, i18n: true, default: 'Title', label: 'Title' },
-    style: { type: 'select', options: [['plain', 'Plain'], ['premium', 'Premium (colour blend, round corners)']], default: 'plain', label: 'Look' },
+    style: { type: 'select', options: [['plain', 'Plain'], ['premium', 'Premium (colour blend, round corners)'], ['glass', 'Glass (see-through)']], default: 'plain', label: 'Look' },
     subtitle: { type: 'text', max: 60, i18n: true, default: '', label: 'Small line under the title (Premium)' },
     search: { type: 'bool', default: false, label: 'Search box, opens the Search screen (Premium)' },
     cart: { type: 'bool', default: false, label: 'Cart button, opens the Cart screen (Premium)' },
@@ -1881,11 +1883,11 @@ export const COMPONENTS = {
   hthome: { group: 'hotel', label: 'Hotel home', fields: { place: { type: 'text', max: 60, default: 'Aravali House', label: 'Hotel name' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
   htview: { group: 'hotel', label: 'Hotel screen', fields: { view: { type: 'select', options: [...Object.entries({ ...HOTEL_SCREENS, ...HOTEL_VIEWS, profile: { title: 'Profile' } }).map(([id, v]) => [id, v.title])], default: 'rooms', label: 'Screen' }, look: HOTEL_LOOK(), color: COLOR(), as: HOTEL_AS() } },
   /* ---- Home and vehicle services: these work with the fixed service backend (serviceBackend.js) ---- */
-  svhome: { group: 'service', label: 'Service home', fields: { place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
-  svview: { group: 'service', label: 'Service screen', fields: { view: { type: 'select', options: [['book', 'Book a visit'], ['bookings', 'Bookings'], ['services', 'Services and prices'], ['offers', 'Offers'], ['reviews', 'Reviews'], ['reports', 'Reports'], ['about', 'Contact us'], ['profile', 'Profile']], default: 'book', label: 'Screen' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
+  svhome: { group: 'service', label: 'Service home', fields: { design: GLASS_DESIGN(), place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
+  svview: { group: 'service', label: 'Service screen', fields: { design: GLASS_DESIGN(), view: { type: 'select', options: [['book', 'Book a visit'], ['bookings', 'Bookings'], ['services', 'Services and prices'], ['offers', 'Offers'], ['reviews', 'Reviews'], ['reports', 'Reports'], ['about', 'Contact us'], ['profile', 'Profile']], default: 'book', label: 'Screen' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
   /* ---- Rentals, projects, courier, card and listings: these work with the fixed backend (bizBackend.js) ---- */
-  bzhome: { group: 'biz', label: 'Business home', fields: { place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
-  bzview: { group: 'biz', label: 'Business screen', fields: { view: { type: 'select', options: [['items', 'Items and prices'], ['orders', 'Bookings and messages'], ['saved', 'Saved'], ['post', 'Post'], ['contact', 'Send a message'], ['about', 'Contact us'], ['reports', 'Reports'], ['profile', 'Profile']], default: 'items', label: 'Screen' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
+  bzhome: { group: 'biz', label: 'Business home', fields: { design: GLASS_DESIGN(), place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
+  bzview: { group: 'biz', label: 'Business screen', fields: { design: GLASS_DESIGN(), view: { type: 'select', options: [['items', 'Items and prices'], ['orders', 'Bookings and messages'], ['saved', 'Saved'], ['post', 'Post'], ['contact', 'Send a message'], ['about', 'Contact us'], ['reports', 'Reports'], ['profile', 'Profile']], default: 'items', label: 'Screen' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
   /* ---- Learning apps (eduKinds.js) for the backend in eduBackend.js ---- */
   eduhome: { group: 'edu', label: 'Learning app', fields: { place: { type: 'text', max: 40, default: '', label: 'App title' }, look: { type: 'select', options: EDU_KINDS.map((k) => [k.id, k.label]), default: 'online', label: 'Kind of app' }, design: TOOL_DESIGN(), color: COLOR() } },
   eduview: { group: 'edu', label: 'Learning screen', fields: { view: { type: 'select', options: [['progress', 'Progress'], ['profile', 'Profile']], default: 'progress', label: 'Screen' }, look: { type: 'select', options: EDU_KINDS.map((k) => [k.id, k.label]), default: 'online', label: 'Kind of app' }, design: TOOL_DESIGN(), color: COLOR() } },

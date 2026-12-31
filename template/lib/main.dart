@@ -11,6 +11,7 @@ import 'app_systems.dart';
 import 'data.dart';
 import 'features/deeplink.dart';
 import 'features/notifications.dart';
+import 'glass.dart';
 import 'i18n.dart';
 import 'navbar.dart';
 import 'renderer.dart';
@@ -546,6 +547,22 @@ class _AppShellState extends State<AppShell> {
             : null,
         appBar: appbarText == null
             ? null
+            : appBarProps(screen)['style'] == 'glass'
+            ? AppBar(
+                title: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(appbarText, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                  if ('${appBarProps(screen)['subtitle'] ?? ''}'.isNotEmpty) Text('${appBarProps(screen)['subtitle']}', style: const TextStyle(fontSize: 12)),
+                ]),
+                // See-through: the lit background of the design shows behind it.
+                backgroundColor: const Color(0x1F94A3B8),
+                elevation: 0,
+                scrolledUnderElevation: 0,
+                shape: const Border(bottom: BorderSide(color: Color(0x4D94A3B8))),
+                automaticallyImplyLeading: false,
+                leading: history.length > 1
+                    ? BackButton(onPressed: pop)
+                    : (openDrawer != null ? IconButton(tooltip: 'Open menu', icon: const Icon(Icons.menu), onPressed: openDrawer) : null),
+              )
             : appBarProps(screen)['style'] == 'premium'
             ? premiumAppBar(
                 props: appBarProps(screen),
@@ -676,6 +693,25 @@ class _AppShellState extends State<AppShell> {
           useMaterial3: true,
         ),
         child: appScaffold,
+      );
+    }
+
+    // A glass design: every screen is see-through over one lit background.
+    final glass = glassDesignOf(designCfg['backdrop']);
+    if (glass != null) {
+      final theme = ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: widget.primary, primary: widget.primary, brightness: glass['dark'] == true ? Brightness.dark : Brightness.light),
+        useMaterial3: true,
+      );
+      appScaffold = GlassBackdrop(
+        design: glass,
+        child: Theme(
+          data: theme.copyWith(
+            scaffoldBackgroundColor: Colors.transparent,
+            appBarTheme: AppBarTheme(foregroundColor: glassHex(glass['ink'])),
+          ),
+          child: appScaffold,
+        ),
       );
     }
 

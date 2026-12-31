@@ -1,6 +1,7 @@
 // Builds a complete home / vehicle service booking app (screens) for the fixed backend in serviceBackend.js.
 import { defaultProps } from './components.js';
 import { SERVICE_KINDS, serviceKindOf } from './serviceKinds.js';
+import { glassDesignIn, usualDesign, withGlassDesign } from './glass.js';
 
 export { serviceKindOf };
 
@@ -18,10 +19,10 @@ export function readServicePrompt(prompt) {
   const s = String(prompt || '').slice(0, 1000);
   const named = /(?:called|named|naam)\s+["']?([\p{L}\p{N} &'.-]{2,30}?)["']?(?:[,.!]|$|\s+(?:with|in|for|and|color|colour|rang|theme|design|me|mein|ka)\b)/iu.exec(s);
   const look = kindIn(s.toLowerCase()) || SERVICE_KINDS[0].id;
-  return { name: named?.[1].trim() || '', color: serviceKindOf(look).color, look };
+  return { name: named?.[1].trim() || '', look, design: glassDesignIn(s) || usualDesign(look) };
 }
 
-export function buildServiceApp({ name, color, look: id } = {}) {
+export function buildServiceApp({ name, color, look: id, design } = {}) {
   const kind = serviceKindOf(id);
   const look = kind.id;
   const place = name || kind.name;
@@ -56,8 +57,11 @@ export function buildServiceApp({ name, color, look: id } = {}) {
       input('Email', 'email', { keyboard: 'email', required: true }), button('Send code', { type: 'forgot' }, 'outlined'),
       input('Code from the email', 'code'), input('New password', 'password', { keyboard: 'password' }), button('Change password', { type: 'reset' })]),
   ];
-  return { theme: { primary: theme, surface: kind.surface }, design: { mode: kind.dark ? 'dark' : 'light', allowToggle: false, surface: kind.surface, cardBg: kind.card, textColor: kind.ink, radius: 16, font: 'sans' }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } };
+  return withGlassDesign({ theme: { primary: theme, surface: kind.surface }, design: { mode: kind.dark ? 'dark' : 'light', allowToggle: false, surface: kind.surface, cardBg: kind.card, textColor: kind.ink, radius: 16, font: 'sans' }, screens, backend: { requireLogin: true, loginScreen: 'login', signupScreen: 'signup', homeScreen: 'home' } }, design || usualDesign(look), kind);
 }
+
+/** The same app in another design. */
+export const withServiceDesign = (schema, id) => withGlassDesign(schema, id, serviceKindOf(serviceKind(schema)));
 
 /** The navbar tabs: [screen id, icon]. */
 export const serviceTabs = () => [['home', 'home'], ['book', 'calendar'], ['bookings', 'clock'], ['profile', 'person']];

@@ -4,7 +4,7 @@ part of 'leaves.dart';
 
 final Map<String, dynamic> _kdData = jsonDecode(_kdConfig) as Map<String, dynamic>;
 
-Color _kdHex(Object? v) => Color(0xFF000000 | int.parse('$v'.substring(1), radix: 16));
+Color _kdHex(Object? v) => glassHex(v); // #RRGGBB, or #RRGGBBAA in the glass designs
 
 class _Kind {
   _Kind(this.map);
