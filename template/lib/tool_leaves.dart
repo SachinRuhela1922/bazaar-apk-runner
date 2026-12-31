@@ -1313,36 +1313,59 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
   // ---- calculators and makers ----
 
   Widget title() {
-    final style_ = _str(d['hero']);
     final row = Row(children: [
-      Icon(_tlIcons[_str(kind['icon'])], size: 23, color: style_ == 'type' ? ink : tone),
-      const SizedBox(width: 9),
-      Expanded(child: text(place, size: 19, weight: FontWeight.w800, color: style_ == 'type' ? ink : tone, title: true)),
+      Container(
+        width: 42,
+        height: 42,
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(math.min(round, 14)), boxShadow: shape == 'hard' ? [BoxShadow(color: ink, offset: const Offset(3, 3))] : [BoxShadow(color: color.withValues(alpha: .33), blurRadius: 16, offset: const Offset(0, 8))]),
+        child: Icon(_tlIcons[_str(kind['icon'])], size: 22, color: Colors.white),
+      ),
+      const SizedBox(width: 11),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          text(place, size: 19, weight: FontWeight.w800, title: true),
+          text(_str(kind['label']), size: 11, color: mut),
+        ]),
+      ),
     ]);
-    if (style_ == 'stripe') return Container(padding: const EdgeInsets.only(top: 10), decoration: BoxDecoration(border: Border(top: BorderSide(color: color, width: 7))), child: row);
-    if (style_ == 'type') return Container(padding: const EdgeInsets.only(bottom: 10), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: ink, width: 2))), child: row);
+    if (_str(d['hero']) == 'stripe') return Container(padding: const EdgeInsets.only(top: 12), decoration: BoxDecoration(border: Border(top: BorderSide(color: color, width: 6))), child: row);
     return row;
   }
 
-  Widget screen(String top, String big) {
-    final style_ = _str(d['hero']);
-    final loud = style_ == 'gradient' || style_ == 'block';
-    final body = Column(crossAxisAlignment: CrossAxisAlignment.end, mainAxisSize: MainAxisSize.min, children: [
-      text(top, size: 13, color: loud ? Colors.white70 : mut, align: TextAlign.right),
-      FittedBox(fit: BoxFit.scaleDown, child: text(big, size: 40, weight: FontWeight.w800, color: loud ? Colors.white : tone, title: true)),
-    ]);
-    if (!loud) return box(body, pad: const EdgeInsets.all(18));
+  /// A block on the app's own colour, with its icon very large behind.
+  Widget painted(Widget child, {EdgeInsets pad = const EdgeInsets.all(18)}) {
+    final block = _str(d['hero']) == 'block';
+    final r = math.min(radius + 6, 28).toDouble();
     return Container(
-      padding: const EdgeInsets.all(18),
+      margin: EdgeInsets.only(right: block ? 5 : 0, bottom: block ? 3 : 0),
       decoration: BoxDecoration(
-        color: style_ == 'block' ? color : null,
-        gradient: style_ == 'block' ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, deep]),
-        borderRadius: BorderRadius.circular(radius),
-        border: style_ == 'block' ? Border.all(color: ink, width: 3) : null,
+        color: block ? color : null,
+        gradient: block ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(color, Colors.white, .18)!, color, deep]),
+        borderRadius: BorderRadius.circular(r),
+        border: block ? Border.all(color: ink, width: 3) : null,
+        boxShadow: [BoxShadow(color: block ? ink : color.withValues(alpha: .28), offset: Offset(block ? 5 : 0, block ? 5 : 14), blurRadius: block ? 0 : 28)],
       ),
-      child: body,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(block ? r - 3 : r),
+        child: Stack(children: [
+          Positioned(left: -28, bottom: -36, child: Transform.rotate(angle: -.21, child: Icon(_tlIcons[_str(kind['icon'])], size: 140, color: Colors.white.withValues(alpha: .13)))),
+          Padding(padding: pad, child: child),
+        ]),
+      ),
     );
   }
+
+  Widget screen(String top, String big, [Widget? under]) => painted(Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+        text(top, size: 13, color: Colors.white.withValues(alpha: .82), align: TextAlign.right),
+        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: text(big, size: 44, weight: FontWeight.w800, color: Colors.white, title: true)),
+        if (under != null) under,
+      ]));
+
+  Widget legend(String label, String value, [Color? dot]) => Row(children: [
+        if (dot != null) Container(width: 9, height: 9, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+        Expanded(child: text(label, size: 13)),
+        text(value, size: 13, weight: FontWeight.w800),
+      ]);
 
   List<Widget> calcView() {
     final expr = _str(v['expr']);
@@ -1363,18 +1386,18 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     const keys = ['C', '⌫', '%', '÷', '7', '8', '9', '×', '4', '5', '6', '-', '1', '2', '3', '+', '00', '0', '.', '='];
     final out = _tlCalculate(expr);
     return [
-      screen(expr, out.isEmpty ? '0' : out),
+      screen(expr, out.isEmpty ? '0' : out, const SizedBox(height: 28)),
       for (var i = 0; i < keys.length; i += 4)
         Row(children: [
           for (var j = i; j < i + 4; j++) ...[
             if (j > i) const SizedBox(width: 9),
             Expanded(
               child: button(keys[j], () => press(keys[j]),
-                  ghost: !const ['÷', '×', '-', '+', '='].contains(keys[j]), fill: RegExp(r'[0-9.]').hasMatch(keys[j]) ? panel : null, tint: RegExp(r'[0-9.]').hasMatch(keys[j]) ? ink : null, height: 56, size: 19, icon: keys[j] == '⌫' ? Icons.backspace_outlined : null),
+                  ghost: !const ['÷', '×', '-', '+', '='].contains(keys[j]), fill: RegExp(r'[0-9.]').hasMatch(keys[j]) ? panel : null, tint: RegExp(r'[0-9.]').hasMatch(keys[j]) ? ink : null, height: 60, size: 20, icon: keys[j] == '⌫' ? Icons.backspace_outlined : null),
             ),
           ],
         ]),
-      for (final h in history) text(h, size: 11.5, color: mut, align: TextAlign.right),
+      if (history.isNotEmpty) box(col([muted('History'), for (final h in history) text(h, size: 13, align: TextAlign.right)], gap: 6)),
     ];
   }
 
@@ -1393,16 +1416,23 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     } else {
       result = value * _n(table[from]) / _n(table[to]);
     }
+    final amount = ctl('v value', v.containsKey('value') ? _str(v['value']) : '1');
     return [
       pills(all.keys.toList(), group, (g) => set({'group': g})),
-      screen('${_tlTrim(value)} $from =', _tlTrim(result)),
-      text(to, size: 11.5, color: mut, align: TextAlign.center),
-      kept('value', 'Value', type: 'number', start: '1'),
-      muted('From'),
-      pills(units, from, (u) => set({'from': u})),
-      muted('To'),
+      box(col([
+        muted('From $from'),
+        TextField(controller: amount, onChanged: (t) => set({'value': t}), keyboardType: const TextInputType.numberWithOptions(decimal: true, signed: true), style: style(38, weight: FontWeight.w800, title: true), decoration: const InputDecoration.collapsed(hintText: '0')),
+        pills(units, from, (u) => set({'from': u})),
+      ], gap: 8)),
+      Center(
+        child: Material(
+          color: color,
+          shape: CircleBorder(side: BorderSide(color: paper, width: 4)),
+          child: InkWell(customBorder: const CircleBorder(), onTap: () => set({'from': to, 'to': from}), child: const SizedBox(width: 50, height: 50, child: Icon(Icons.swap_vert, color: Colors.white))),
+        ),
+      ),
+      screen('To $to', _tlTrim(result)),
       pills(units, to, (u) => set({'to': u})),
-      button('Swap', () => set({'from': to, 'to': from}), ghost: true),
     ];
   }
 
@@ -1425,16 +1455,40 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     }
 
     final strength = length >= 14 && numbers && symbols ? 'Very strong' : length >= 12 ? 'Strong' : length >= 10 ? 'Fair' : 'Weak';
-    Widget toggle(String label, bool on, VoidCallback tap) => box(spread(label, on ? 'On' : 'Off', second: on ? tone : mut), onTap: tap, row: true);
+    final bars = made.isEmpty ? 0 : const ['Weak', 'Fair', 'Strong', 'Very strong'].indexOf(strength) + 1;
+    Widget toggle(String sample, String label, bool on, VoidCallback tap) => InkWell(
+          onTap: tap,
+          child: Row(children: [
+            Container(width: 40, height: 34, alignment: Alignment.center, decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(10)), child: text(sample, size: 11.5, weight: FontWeight.w800, color: tone)),
+            const SizedBox(width: 12),
+            Expanded(child: text(label, weight: FontWeight.w700)),
+            Switch(value: on, onChanged: (_) => tap(), activeTrackColor: color, activeThumbColor: Colors.white),
+          ]),
+        );
     return [
-      screen(made.isEmpty ? 'Tap Generate' : strength, made.isEmpty ? '••••••••••' : made),
-      muted('Length: $length'),
-      Slider(value: length.toDouble(), min: 8, max: 32, divisions: 24, activeColor: color, onChanged: (n) => make(n.round(), upper, numbers, symbols)),
-      toggle('Capital letters', upper, () => make(length, !upper, numbers, symbols)),
-      toggle('Numbers', numbers, () => make(length, upper, !numbers, symbols)),
-      toggle('Symbols', symbols, () => make(length, upper, numbers, !symbols)),
-      button('Generate', () => make(length, upper, numbers, symbols)),
-      if (made.isNotEmpty) button('Copy', () => copy(made), ghost: true),
+      screen(
+        made.isEmpty ? 'Tap Generate' : strength,
+        made.isEmpty ? '••••••••••' : made,
+        Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(children: [
+            for (var n = 1; n <= 4; n++) Expanded(child: Container(height: 6, margin: const EdgeInsets.only(right: 5), decoration: BoxDecoration(color: Colors.white.withValues(alpha: n <= bars ? 1 : .28), borderRadius: BorderRadius.circular(6)))),
+          ]),
+        ),
+      ),
+      box(col([
+        Row(children: [Expanded(child: text('Length', weight: FontWeight.w700)), text('$length', size: 26, weight: FontWeight.w800, color: tone)]),
+        Slider(value: length.toDouble(), min: 8, max: 32, divisions: 24, activeColor: color, onChanged: (n) => make(n.round(), upper, numbers, symbols)),
+      ], gap: 0)),
+      box(col([
+        toggle('A-Z', 'Capital letters', upper, () => make(length, !upper, numbers, symbols)),
+        toggle('0-9', 'Numbers', numbers, () => make(length, upper, !numbers, symbols)),
+        toggle('!@#', 'Symbols', symbols, () => make(length, upper, numbers, !symbols)),
+      ], gap: 4)),
+      Row(children: [
+        Expanded(child: button(made.isEmpty ? 'Generate' : 'New one', () => make(length, upper, numbers, symbols), height: 50, size: 14)),
+        if (made.isNotEmpty) ...[const SizedBox(width: 10), Expanded(child: button('Copy', () => copy(made), ghost: true, height: 50, size: 14))],
+      ]),
       text('Passwords are made on your phone and never sent anywhere.', size: 11.5, color: mut, align: TextAlign.center),
     ];
   }
@@ -1448,20 +1502,36 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
       _ => _str(v['text']),
     };
     return [
-      box(Column(children: [
-        Container(color: Colors.white, padding: const EdgeInsets.all(8), child: buildQrWidget(data: data, size: 200, fg: Colors.black, bg: Colors.white)),
-        const SizedBox(height: 10),
-        text(data.isEmpty ? 'Type below to make your code' : data, size: 11.5, color: mut, align: TextAlign.center),
-      ])),
-      pills(const ['Link or text', 'UPI', 'Wi-Fi', 'Phone'], type, (t) => set({'qrType': t})),
-      if (type == 'Link or text') kept('text', 'Link or text'),
-      if (type == 'UPI') kept('upi', 'UPI ID'),
-      if (type == 'UPI') kept('payee', 'Name'),
-      if (type == 'UPI') kept('amount', 'Amount (optional)', type: 'number'),
-      if (type == 'Wi-Fi') kept('ssid', 'Wi-Fi name'),
-      if (type == 'Wi-Fi') kept('wifi', 'Wi-Fi password'),
-      if (type == 'Phone') kept('phone', 'Mobile number', type: 'phone'),
-      if (data.isNotEmpty) button('Share the text', () => share(data), ghost: true),
+      painted(
+        Column(mainAxisSize: MainAxisSize.min, children: [
+          Center(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(20)),
+              child: buildQrWidget(data: data, size: 184, fg: Colors.black, bg: Colors.white),
+            ),
+          ),
+          const SizedBox(height: 12),
+          text(data.isEmpty ? 'Type below to make your code' : data, size: 12, color: Colors.white, align: TextAlign.center),
+        ]),
+        pad: const EdgeInsets.all(20),
+      ),
+      Row(children: [
+        for (final (value, label) in const [('Link or text', 'Link'), ('UPI', 'UPI'), ('Wi-Fi', 'Wi-Fi'), ('Phone', 'Phone')]) ...[
+          if (value != 'Link or text') const SizedBox(width: 7),
+          Expanded(child: button(label, () => set({'qrType': value}), ghost: value != type, height: 40, size: 12, side: 2)),
+        ],
+      ]),
+      box(col([
+        if (type == 'Link or text') kept('text', 'Link or text'),
+        if (type == 'UPI') kept('upi', 'UPI ID'),
+        if (type == 'UPI') kept('payee', 'Name'),
+        if (type == 'UPI') kept('amount', 'Amount (optional)', type: 'number'),
+        if (type == 'Wi-Fi') kept('ssid', 'Wi-Fi name'),
+        if (type == 'Wi-Fi') kept('wifi', 'Wi-Fi password'),
+        if (type == 'Phone') kept('phone', 'Mobile number', type: 'phone'),
+        if (data.isNotEmpty) button('Share the text', () => share(data), ghost: true),
+      ], gap: 10)),
     ];
   }
 
@@ -1504,32 +1574,52 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
         set({'mode': m, 'end': 0, 'left': null});
       }),
       Center(
-        child: SizedBox(
-          width: 230,
-          height: 230,
-          child: Stack(alignment: Alignment.center, children: [
-            SizedBox(width: 214, height: 214, child: CircularProgressIndicator(value: seconds / (_minutes[mode]! * 60), strokeWidth: 15, color: color, backgroundColor: soft)),
-            Column(mainAxisSize: MainAxisSize.min, children: [
-              text('${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}', size: 50, weight: FontWeight.w800, title: true),
-              muted(mode),
-            ]),
-          ]),
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withValues(alpha: .18), blurRadius: 40)]),
+          child: ringOf(
+            seconds / (_minutes[mode]! * 60),
+            246,
+            16,
+            soft,
+            color,
+            FittedBox(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                text('${(seconds ~/ 60).toString().padLeft(2, '0')}:${(seconds % 60).toString().padLeft(2, '0')}', size: 58, weight: FontWeight.w800, title: true),
+                muted(mode),
+              ]),
+            ),
+          ),
         ),
       ),
-      button(running ? 'Pause' : 'Start', () {
-        if (running) {
-          tick?.cancel();
-          set({'end': 0, 'left': seconds});
-        } else {
-          set({'end': DateTime.now().millisecondsSinceEpoch + seconds * 1000, 'left': null});
-          watch();
-        }
-      }),
-      button('Reset', () {
-        tick?.cancel();
-        set({'end': 0, 'left': null});
-      }, ghost: true),
-      box(spread('Focus sessions today', '$done', second: tone)),
+      Row(children: [
+        Expanded(
+          flex: 2,
+          child: button(running ? 'Pause' : 'Start', () {
+            if (running) {
+              tick?.cancel();
+              set({'end': 0, 'left': seconds});
+            } else {
+              set({'end': DateTime.now().millisecondsSinceEpoch + seconds * 1000, 'left': null});
+              watch();
+            }
+          }, height: 54, size: 16),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: button('Reset', () {
+            tick?.cancel();
+            set({'end': 0, 'left': null});
+          }, ghost: true, height: 54),
+        ),
+      ]),
+      box(col([
+        Row(children: [Expanded(child: text('Focus sessions today', weight: FontWeight.w700)), text('$done', size: 24, weight: FontWeight.w800, color: tone)]),
+        Row(children: [
+          for (var n = 0; n < 4; n++) Expanded(child: Container(height: 8, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: n < (done % 4 == 0 ? (done > 0 ? 4 : 0) : done % 4) ? color : soft, borderRadius: BorderRadius.circular(8)))),
+        ]),
+        muted('Every fourth session earns a long break.'),
+      ], gap: 8)),
     ];
   }
 
@@ -1544,18 +1634,43 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
       emi = rate > 0 ? amount * rate * grow / (grow - 1) : amount / months;
     }
     final total = emi * months;
+    const gold = Color(0xFFF59E0B);
+    Widget slide(String key, String label, String start, double min, double max, String Function(double) shown) {
+      final now = double.tryParse(value(key, start)) ?? 0;
+      final typed = ctl('v $key', value(key, start));
+      return col([
+        Row(children: [
+          Expanded(child: text(label, weight: FontWeight.w700)),
+          SizedBox(width: 124, child: TextField(controller: typed, onChanged: (t) => set({key: t}), textAlign: TextAlign.right, keyboardType: const TextInputType.numberWithOptions(decimal: true), style: style(13.5, weight: FontWeight.w800, color: tone), decoration: deco(''))),
+        ]),
+        Slider(
+          value: now.clamp(min, max).toDouble(),
+          min: min,
+          max: max,
+          activeColor: color,
+          onChanged: (n) {
+            final next = key == 'rate' ? _tlTrim((n * 10).roundToDouble() / 10) : _tlTrim(key == 'amount' ? (n / 10000).roundToDouble() * 10000 : n.roundToDouble());
+            typed.text = next;
+            set({key: next});
+          },
+        ),
+        muted(shown(now)),
+      ], gap: 2);
+    }
+
+    final part = total > 0 ? amount / total : 0.0;
     return [
-      screen('Monthly EMI', _tlMoney(emi)),
-      kept('amount', 'Loan amount', type: 'number', start: '500000'),
-      kept('rate', 'Interest % a year', type: 'number', start: '9.5'),
-      kept('years', 'Years', type: 'number', start: '5'),
+      screen('Monthly EMI', _tlMoney(emi), text('for $months months', size: 12, color: Colors.white.withValues(alpha: .85), align: TextAlign.right)),
       box(col([
-        bar(total > 0 ? amount / total : 0, height: 12),
-        spread('Principal', _tlMoney(amount)),
-        spread('Total interest', _tlMoney(total - amount)),
-        spread('Total payable', _tlMoney(total)),
-        spread('Months', '$months'),
-      ], gap: 8)),
+        slide('amount', 'Loan amount', '500000', 10000, 10000000, _tlMoney),
+        slide('rate', 'Interest % a year', '9.5', 1, 30, (n) => '${_tlTrim(n)}% a year'),
+        slide('years', 'Years', '5', 1, 30, (n) => '${_tlTrim(n)} years'),
+      ], gap: 14)),
+      box(Row(children: [
+        ringOf(part, 96, 14, gold, color, FittedBox(child: text('${(part * 100).round()}%', size: 14, weight: FontWeight.w800))),
+        const SizedBox(width: 16),
+        Expanded(child: col([legend('Loan', _tlMoney(amount), color), legend('Interest', _tlMoney(total - amount), gold), legend('Total', _tlMoney(total))], gap: 8)),
+      ])),
     ];
   }
 
@@ -1563,8 +1678,19 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     final cv = (v['cv'] as Map? ?? {}).cast<String, dynamic>();
     final editing = v['editing'] != false || _str(cv['title']).isEmpty;
     if (editing) {
+      Widget head(String name) => Row(children: [
+            Container(width: 5, height: 16, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5))),
+            text(name, size: 13.5, weight: FontWeight.w800),
+          ]);
+      Widget group(String name, List<String> keys) => box(col([
+            head(name),
+            for (final x in fields)
+              if (keys.contains(x['key'])) input('cv ${x['key']}', _str(x['label']), type: _str(x['type']), start: _str(cv[x['key']])),
+          ], gap: 10));
       return [
-        for (final x in fields) input('cv ${x['key']}', _str(x['label']), type: _str(x['type']), start: _str(cv[x['key']])),
+        group('About you', const ['title', 'role', 'summary']),
+        group('Contact', const ['phone', 'email', 'city']),
+        group('Work and study', const ['experience', 'education', 'skills']),
         button('Show my resume', () {
           final next = <String, dynamic>{for (final x in fields) _str(x['key']): ctl('cv ${x['key']}').text.trim()};
           if (_str(next['title']).isEmpty) {
@@ -1577,25 +1703,38 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     }
     List<String> lines(String key, [String by = '\n']) => _str(cv[key]).split(by).map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
     final contact = ['phone', 'email', 'city'].map((k) => _str(cv[k])).where((x) => x.isNotEmpty).join(' · ');
+    Widget head(String name) => Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Row(children: [
+            Container(width: 5, height: 16, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(5))),
+            text(name, size: 13.5, weight: FontWeight.w800),
+          ]),
+        );
     Widget section(String name, List<String> list) => col([
-          Container(padding: const EdgeInsets.only(bottom: 3, top: 8), decoration: BoxDecoration(border: Border(bottom: BorderSide(color: line))), child: text(name, size: 11.5, weight: FontWeight.w800, color: tone)),
-          for (final x in list) text('• $x', size: 12.5),
-        ], gap: 4);
+          head(name),
+          for (final x in list) Container(padding: const EdgeInsets.only(left: 11), decoration: BoxDecoration(border: Border(left: BorderSide(color: line, width: 2))), child: text(x, size: 12.5)),
+        ], gap: 5);
     final plain = [_str(cv['title']), _str(cv['role']), contact, '', _str(cv['summary']), '', 'EXPERIENCE', ...lines('experience'), '', 'EDUCATION', ...lines('education'), '', 'SKILLS', _str(cv['skills'])].join('\n');
+    final name = _str(cv['title']);
     return [
-      box(
-          col([
-            text(_str(cv['title']), size: 24, weight: FontWeight.w800, title: true),
-            text(_str(cv['role']), weight: FontWeight.w700, color: tone),
-            muted(contact),
-            text(_str(cv['summary']), size: 12.5),
-            if (lines('experience').isNotEmpty) section('EXPERIENCE', lines('experience')),
-            if (lines('education').isNotEmpty) section('EDUCATION', lines('education')),
-            if (lines('skills', ',').isNotEmpty) section('SKILLS', lines('skills', ',')),
-          ], gap: 4),
-          pad: const EdgeInsets.all(18)),
-      button('Edit', () => set({'editing': true})),
-      button('Share', () => share(plain), ghost: true),
+      painted(Row(children: [
+        Container(width: 52, height: 52, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .22)), child: text(name.isEmpty ? '?' : name.characters.first.toUpperCase(), size: 22, weight: FontWeight.w800, color: Colors.white)),
+        const SizedBox(width: 13),
+        Expanded(child: col([text(name, size: 21, weight: FontWeight.w800, color: Colors.white, title: true), text(_str(cv['role']), size: 13, color: Colors.white)], gap: 0)),
+      ])),
+      box(col([
+        muted(contact),
+        if (_str(cv['summary']).isNotEmpty) text(_str(cv['summary']), size: 12.5),
+        if (lines('experience').isNotEmpty) section('Experience', lines('experience')),
+        if (lines('education').isNotEmpty) section('Education', lines('education')),
+        if (lines('skills', ',').isNotEmpty) head('Skills'),
+        if (lines('skills', ',').isNotEmpty) Wrap(spacing: 6, runSpacing: 6, children: [for (final x in lines('skills', ',')) chip(x, tone, null)]),
+      ], gap: 8)),
+      Row(children: [
+        Expanded(child: button('Edit', () => set({'editing': true}))),
+        const SizedBox(width: 10),
+        Expanded(child: button('Share', () => share(plain), ghost: true)),
+      ]),
     ];
   }
 
