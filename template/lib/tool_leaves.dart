@@ -444,7 +444,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
   Timer? tick;
   // The video editor: the clip in hand, the open tool, the export under way and the last MP4.
   int pick = 0;
-  String tab = 'Clips', made = '';
+  String tab = 'Clips', made = '', madeFor = '';
   double? making;
 
   @override

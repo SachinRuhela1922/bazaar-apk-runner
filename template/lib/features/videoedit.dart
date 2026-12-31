@@ -36,6 +36,13 @@ Future<String?> pickClip() async {
 
 bool clipExists(String path) => path.isNotEmpty && File(path).existsSync();
 
+/// Deletes the app's own copies of clips that are no longer used.
+void dropClips(List<String> paths) {
+  for (final path in paths) {
+    if (clipExists(path)) File(path).delete().ignore();
+  }
+}
+
 Future<double> clipSeconds(String path) async => (await pve.ProVideoEditor.instance.getMetadata(pve.EditorVideo.file(File(path)))).duration.inMilliseconds / 1000;
 
 final _thumbs = <String, Future<List<int>?>>{};

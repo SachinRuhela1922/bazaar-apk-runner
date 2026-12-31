@@ -9,6 +9,8 @@ Future<String?> pickClip() async => null;
 
 bool clipExists(String path) => false;
 
+void dropClips(List<String> paths) {}
+
 Future<double> clipSeconds(String path) async => 0;
 
 Widget clipThumb(String path, bool video, double size) => const SizedBox.shrink();

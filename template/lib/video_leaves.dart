@@ -19,7 +19,10 @@ extension _TlVideo on _ToolState {
   double total(_TlRow p) => clipsOf(p).fold(0.0, (sum, c) => sum + seconds(c));
   String clock(double s) => '${s ~/ 60}:${(s.round() % 60).toString().padLeft(2, '0')}';
 
-  void keep(_TlRow p) => set({'projects': [for (final x in projects) x['id'] == p['id'] ? p : x]});
+  void keep(_TlRow p) {
+    if (p['id'] == madeFor) made = '';
+    set({'projects': [for (final x in projects) x['id'] == p['id'] ? p : x]});
+  }
 
   Future<void> addClips(_TlRow p, bool video) async {
     try {
@@ -28,6 +31,7 @@ extension _TlVideo on _ToolState {
         final path = await videoedit.pickClip();
         if (path != null) {
           final length = await videoedit.clipSeconds(path);
+          if (length <= 0) throw Exception('no length');
           added.add({'path': path, 'video': true, 'start': 0.0, 'end': length, 'length': length});
         }
       } else {
@@ -55,6 +59,7 @@ extension _TlVideo on _ToolState {
     if (making != null) return;
     making = 0;
     made = '';
+    madeFor = _str(p['id']);
     set({});
     try {
       made = await videoedit.exportVideo(
@@ -102,6 +107,7 @@ extension _TlVideo on _ToolState {
             return;
           }
           armed = '';
+          videoedit.dropClips([for (final c in clipsOf(p)) _str(c['path'])]);
           set({'projects': [for (final x in projects) if (x['id'] != p['id']) x]});
         },
         icon: Icon(armed == p['id'] ? Icons.delete_forever : Icons.delete_outline, color: armed == p['id'] ? _tlRed : mut),
@@ -246,7 +252,12 @@ extension _TlVideo on _ToolState {
               const SizedBox(width: 8),
               Expanded(child: button('Move right', () => move(1), ghost: true)),
               const SizedBox(width: 8),
-              Expanded(child: button('Remove', () => keep({...p, 'clips': [for (var i = 0; i < clips.length; i++) if (i != at) clips[i]]}), ghost: true, tint: _tlRed)),
+              Expanded(
+                child: button('Remove', () {
+                  videoedit.dropClips([_str(clip['path'])]);
+                  keep({...p, 'clips': [for (var i = 0; i < clips.length; i++) if (i != at) clips[i]]});
+                }, ghost: true, tint: _tlRed),
+              ),
             ]),
         ],
     };
@@ -308,7 +319,7 @@ extension _TlVideo on _ToolState {
       }),
       ...tools,
       if (making != null) col([bar(making!, height: 10), muted('Making your video ${(making! * 100).round()}%. Keep the app open.')], gap: 6) else button('Export MP4', clips.isEmpty ? () => say('Add a clip first') : () => makeVideo(p), height: 52, size: 15),
-      if (made.isNotEmpty && making == null)
+      if (made.isNotEmpty && making == null && madeFor == p['id'])
         Row(children: [
           Expanded(
             child: button('Save to phone', () async {
