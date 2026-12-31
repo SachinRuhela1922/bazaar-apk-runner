@@ -322,7 +322,7 @@ class _CoachingState extends State<_Coaching> {
 
   Widget empty(String icon, String message) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: col([text(icon, size: 34, align: TextAlign.center), text(message, size: 13, ink: _cxMuted, align: TextAlign.center)], gap: 6),
+        child: col([Center(child: _glyph(icon, 40, _cxMuted)), text(message, size: 13, ink: _cxMuted, align: TextAlign.center)], gap: 8),
       );
 
   InputDecoration deco(String hint) => InputDecoration(
@@ -372,8 +372,8 @@ class _CoachingState extends State<_Coaching> {
         width: size,
         height: size,
         alignment: Alignment.center,
-        decoration: BoxDecoration(color: skin.tint, borderRadius: BorderRadius.circular(13)),
-        child: Text(icon, style: const TextStyle(fontSize: 18)),
+        decoration: BoxDecoration(gradient: LinearGradient(colors: skin.hero, begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(14)),
+        child: _glyph(icon, size * .5, Colors.white),
       );
 
   // ---- screens ----

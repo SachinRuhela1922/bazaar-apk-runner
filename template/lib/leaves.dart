@@ -61,6 +61,7 @@ part 'coaching_views.dart';
 part 'coaching_leaves.dart';
 part 'salon_views.dart';
 part 'salon_leaves.dart';
+part 'glyph.dart';
 part 'service_data.dart';
 part 'service_leaves.dart';
 part 'biz_data.dart';

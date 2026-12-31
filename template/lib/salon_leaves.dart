@@ -339,7 +339,7 @@ class _SalonState extends State<_Salon> {
 
   Widget empty(String icon, String message) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 24),
-        child: col([text(icon, size: 36, align: TextAlign.center), text(message, size: 13, ink: _slMuted, align: TextAlign.center)], gap: 6),
+        child: col([Center(child: _glyph(icon, 40, _slMuted)), text(message, size: 13, ink: _slMuted, align: TextAlign.center)], gap: 8),
       );
 
   InputDecoration deco(String hint) => InputDecoration(
@@ -387,7 +387,7 @@ class _SalonState extends State<_Salon> {
         height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(round ? size : 16), gradient: LinearGradient(colors: skin.hero, begin: Alignment.topLeft, end: Alignment.bottomRight)),
-        child: Text(label, style: TextStyle(fontSize: font ?? size * 0.42, color: Colors.white, fontWeight: FontWeight.w800)),
+        child: label.isNotEmpty && _glyphs.containsKey(label.runes.first) ? _glyph(label, size * 0.48, Colors.white) : Text(label, style: TextStyle(fontSize: font ?? size * 0.42, color: Colors.white, fontWeight: FontWeight.w800)),
       );
 
   Widget line(List<Widget> lead, String title, String sub, [Widget? end]) => Row(children: [
@@ -448,12 +448,12 @@ class _SalonState extends State<_Salon> {
             final v = (_slViewOf('$id') ?? (_slData['screens'] as Map)['$id']) as Map?;
             return card(
               Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-                Container(width: 40, height: 40, alignment: Alignment.center, decoration: BoxDecoration(color: skin.tint, borderRadius: BorderRadius.circular(14)), child: Text(_str(v?['icon']), style: const TextStyle(fontSize: 18))),
+                Container(width: 42, height: 42, alignment: Alignment.center, decoration: BoxDecoration(gradient: LinearGradient(colors: skin.hero, begin: Alignment.topLeft, end: Alignment.bottomRight), borderRadius: BorderRadius.circular(14)), child: _glyph(_str(v?['icon']), 21, Colors.white)),
                 const SizedBox(height: 6),
-                Text(_str(v?['title']), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: _slInk, height: 1.2)),
+                Text(_str(v?['title']), maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: _slInk, height: 1.2)),
               ]),
               onTap: () => go('$id'),
-              pad: const EdgeInsets.all(3),
+              pad: const EdgeInsets.all(1),
             );
           }(),
       ], 4, gap: 9, height: 96),
@@ -474,7 +474,7 @@ class _SalonState extends State<_Salon> {
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(borderRadius: BorderRadius.circular(skin.radius), gradient: LinearGradient(colors: skin.hero, begin: Alignment.topLeft, end: Alignment.bottomRight)),
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                    Text(_str(s['icon']).isEmpty ? '✨' : _str(s['icon']), style: const TextStyle(fontSize: 36)),
+                    _glyph(_str(s['icon']).isEmpty ? '✨' : _str(s['icon']), 34, Colors.white),
                     col([
                       Text(_str(s['name']), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Colors.white, height: 1.25)),
                       text('${_slMoney(s['price'])} · ${_str(s['minutes'])} min', size: 11.5, ink: Colors.white),
