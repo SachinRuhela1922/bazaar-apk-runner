@@ -168,6 +168,10 @@ class _EduState extends State<_Edu> with _TlSkin<_Edu> {
   bool marked(String piece, String what) => rows('mark_list').any((m) => m['piece'] == piece && m['kind'] == what);
   void mark(String piece, String what, bool on) => send('mark_set', {'unit': open, 'piece': piece, 'kind': what, 'on': on ? '1' : ''}, quiet: true);
 
+  void redraw() => setState(() {});
+  void setTag(String t) => setState(() => tag = t);
+  void setDay(String v) => setState(() => day = v);
+
   void back() {
     clock?.cancel();
     setState(() {
@@ -457,37 +461,27 @@ class _EduState extends State<_Edu> with _TlSkin<_Edu> {
     final shown = all.where((u) => (tag == 'All' || u['tag'] == tag) && '${u['title']} ${u['about']} ${u['tag']}'.toLowerCase().contains(q)).toList();
     int count(String what) => rows('mark_list').where((m) => m['kind'] == what).length;
     return [
-      hero('${all.length}', '$many to explore', engine == 'quiz' ? const [] : [('${count('done')}', engine == 'cards' ? 'cards known' : 'done'), ('${count('save')}', 'saved')]),
-      TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search $many')),
-      if (tags.length > 1) pills(['All', ...tags], tag, (x) => setState(() => tag = x)),
+      edHome(_EdModel(
+        big: '${all.length}',
+        label: '$many to explore',
+        stats: engine == 'quiz' ? const [] : [('${count('done')}', engine == 'cards' ? 'cards known' : 'done'), ('${count('save')}', 'saved')],
+        find: 'Search $many',
+        tags: tags.length > 1 ? ['All', ...tags] : const [],
+        items: [for (final u in shown) _EdItem(_str(u['title']), _str(u['about']), _n(u['price']) > 0 ? _tlMoney(u['price']) : _str(u['maker']).isNotEmpty ? 'Mine' : _str(u['tag']), () => openUnit(_str(u['id'])))],
+      )),
       if (online && data['unit_list'] == null) muted('Loading…') else if (shown.isEmpty) empty(all.isEmpty ? 'No $many yet' : 'Nothing matches here'),
-      for (final u in shown)
-        box(
-          Row(children: [
-            Container(width: 46, height: 46, decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(math.min(radius, 14))), child: Icon(_tlIcons[_str(kind['icon'])], size: 22, color: tone)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                text(_str(u['title']), size: 14.5, weight: FontWeight.w800, title: true),
-                if (_str(u['about']).isNotEmpty) muted(_str(u['about'])),
-                if (_n(u['price']) > 0) text(_tlMoney(u['price']), size: 13, weight: FontWeight.w800, color: tone),
-              ]),
-            ),
-            Icon(Icons.chevron_right, color: mut),
-          ]),
-          row: true,
-          onTap: () {
-            setState(() {
-              open = _str(u['id']);
-              loadedPieces = false;
-              card = 0;
-              flipped = false;
-            });
-            loadUnit();
-          },
-        ),
       if (staff || engine == 'cards') button('+ Add $noun', () => editUnit({})),
     ];
+  }
+
+  void openUnit(String id) {
+    setState(() {
+      open = id;
+      loadedPieces = false;
+      card = 0;
+      flipped = false;
+    });
+    loadUnit();
   }
 
   // ---- study planner ----
@@ -533,40 +527,18 @@ class _EduState extends State<_Edu> with _TlSkin<_Edu> {
     final shown = tasks.where((t) => t['day'] == day).toList();
     final minutes = shown.fold<double>(0, (a, t) => a + _n(t['minutes']));
     return [
-      hero('${_tlTrim(minutes)} min', 'planned for this day', [('${shown.where((t) => t['done'] == '1').length}/${shown.length}', 'done'), ('${tasks.where((t) => t['done'] != '1').length}', 'open in all')]),
-      Row(children: [
-        for (var n = 0; n < 7; n++)
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(right: 5),
-              child: button('${_tlWeek[DateTime.parse(_tlDay(n)).weekday - 1]}\n${DateTime.parse(_tlDay(n)).day}', () => setState(() => day = _tlDay(n)), ghost: day != _tlDay(n), size: 10.5, side: 0),
-            ),
-          ),
-      ]),
+      edHome(_EdModel(
+        big: _tlTrim(minutes),
+        label: 'minutes planned for this day',
+        stats: [('${shown.where((t) => t['done'] == '1').length}/${shown.length}', 'done'), ('${tasks.where((t) => t['done'] != '1').length}', 'open in all')],
+        days: true,
+        sessions: [
+          for (final t in shown)
+            _EdSession(_str(t['title']), [_str(t['subject']), if (_n(t['minutes']) > 0) '${_tlTrim(_n(t['minutes']))} min'].where((x) => x.isNotEmpty).join(', '), t['done'] == '1',
+                () => send('task_save', task(t, {'done': t['done'] == '1' ? '' : '1'}), quiet: true), () => editTask(t)),
+        ],
+      )),
       if (shown.isEmpty) empty('Nothing planned. Add a session.'),
-      for (final t in shown)
-        box(
-          Row(children: [
-            InkWell(
-              onTap: () => send('task_save', task(t, {'done': t['done'] == '1' ? '' : '1'}), quiet: true),
-              child: Container(
-                width: 26,
-                height: 26,
-                decoration: BoxDecoration(color: t['done'] == '1' ? color : Colors.transparent, borderRadius: BorderRadius.circular(math.min(round, 9)), border: Border.all(color: t['done'] == '1' ? color : mut, width: 2)),
-                child: t['done'] == '1' ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
-              ),
-            ),
-            const SizedBox(width: 11),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                text(_str(t['title']), size: 14, weight: FontWeight.w800),
-                muted([_str(t['subject']), if (_n(t['minutes']) > 0) '${_tlTrim(_n(t['minutes']))} min'].where((x) => x.isNotEmpty).join(' · ')),
-              ]),
-            ),
-          ]),
-          row: true,
-          onTap: () => editTask(t),
-        ),
       button('+ Add session', () => editTask({'day': day, 'minutes': 30})),
     ];
   }

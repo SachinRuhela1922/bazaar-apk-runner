@@ -33,7 +33,7 @@ Widget? _bizLeaf(BuildContext context, String type, Map<String, dynamic> p, Leaf
   if (type != 'bzhome' && type != 'bzview') return null;
   final view = type == 'bzhome' ? 'home' : _s(p, 'view', 'items');
   final kind = glassKind(_bzKind(_s(p, 'look', 'carrental')), p['design']);
-  return _Biz(key: ValueKey('bz $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
+  return _Biz(key: ValueKey('bz $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''), design: _s(p, 'design', ''));
 }
 
 String _bzDay(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -59,8 +59,8 @@ String _bzMoney(Object? n) {
 String _bzDigits(Object? phone) => _str(phone).replaceAll(RegExp(r'[^0-9+]'), '');
 
 class _Biz extends StatefulWidget {
-  const _Biz({super.key, required this.view, required this.kind, required this.env, required this.color, this.place = ''});
-  final String view, place;
+  const _Biz({super.key, required this.view, required this.kind, required this.env, required this.color, this.place = '', this.design = ''});
+  final String view, place, design;
   final _BzRow kind;
   final LeafEnv env;
   final Color color;
@@ -401,6 +401,7 @@ class _BizState extends State<_Biz> {
   // ---- the item a customer opened: book, enquire or write ----
 
   void choose(String id) => setState(() => _bzPicked = open = id);
+  void setFilter(String c) => setState(() => filter = c);
 
   void booked() {
     _bzPicked = open = '';
@@ -572,6 +573,8 @@ class _BizState extends State<_Biz> {
   }
 
   Widget home() {
+    final glass = _svHomes.contains(widget.design);
+    if (glass && (engine == 'card' || (role == 'user' && !(rows('item_list').any((i) => i['id'] == open) && engine != 'courier')))) return glassHome(widget.design);
     if (engine == 'card') return cardHome();
     if (role != 'user') return team();
     final items = rows('item_list');

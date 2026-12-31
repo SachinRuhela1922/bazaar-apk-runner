@@ -39,7 +39,7 @@ Widget? _serviceLeaf(BuildContext context, String type, Map<String, dynamic> p, 
   if (type != 'svhome' && type != 'svview') return null;
   final view = type == 'svhome' ? 'home' : _s(p, 'view', 'book');
   final kind = glassKind(_svKind(_s(p, 'look', 'laundry')), p['design']);
-  return _Service(key: ValueKey('sv $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''));
+  return _Service(key: ValueKey('sv $view ${kind['id']} ${p['design']}'), view: view, kind: kind, env: env, color: _c(p, 'color') ?? primary, place: _s(p, 'place', ''), design: _s(p, 'design', ''));
 }
 
 String _svDay(DateTime d) => '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
@@ -59,8 +59,8 @@ String _svMoney(Object? n) => '₹${_n(n).round()}';
 DateTime _svFirstDay() => _svClock().compareTo(_svSlots.last) >= 0 ? DateTime.now().add(const Duration(days: 1)) : DateTime.now();
 
 class _Service extends StatefulWidget {
-  const _Service({super.key, required this.view, required this.kind, required this.env, required this.color, this.place = ''});
-  final String view, place;
+  const _Service({super.key, required this.view, required this.kind, required this.env, required this.color, this.place = '', this.design = ''});
+  final String view, place, design;
   final _SvRow kind;
   final LeafEnv env;
   final Color color;
@@ -462,6 +462,10 @@ class _ServiceState extends State<_Service> {
     void pick(_SvRow s) {
       _svPicked = _str(s['id']);
       go('book');
+    }
+
+    if (_svHomes.contains(widget.design)) {
+      return glassHome(widget.design, place, first, next, services, offers.isEmpty ? null : offers.first, stars, reviews.length, pick);
     }
 
     Widget figure(String v, String l) => Column(mainAxisSize: MainAxisSize.min, children: [text(v, size: 15.5, weight: FontWeight.w800), muted(l)]);

@@ -852,6 +852,9 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
         ]),
       );
 
+  void redraw() => setState(() {});
+  void setDay(String v) => setState(() => day = v);
+
   Widget entry(_TlRow r) {
     final rowId = _str(r['id']);
     final act = _str(kind['act']);
@@ -873,7 +876,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     final at = stages.isEmpty ? 0 : math.max(0, stages.indexOf(current));
     final until = act == 'countdown' ? _tlUntil(r['date']) : 0;
     final low = act == 'step' && _n(r['qty']) < _n(r['min']);
-    return box(
+    return rowLook(
         col([
           Row(children: [
             if (act != 'check' && act != 'countdown')
@@ -976,7 +979,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
               muted(att(r).isEmpty ? '' : '${(att(r).values.fold<double>(0, (s, m) => s + (m == 'P' ? 1 : m == 'H' ? .5 : 0)) / att(r).length * 100).round()}%'),
             ]),
         ], gap: 8),
-        row: true);
+        rows.indexOf(r));
   }
 
   List<Widget> growth(_TlRow r) {
@@ -1115,19 +1118,13 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     final q = ctl('q').text.toLowerCase();
     final found = rows.where((r) => (filter == 'All' || r['tag'] == filter) && '${r['title']} ${r['note']} ${r['tag']}'.toLowerCase().contains(q));
     final shown = [...found.where((r) => r['pinned'] == true), ...found.where((r) => r['pinned'] != true)];
-    final loud = d['hero'] == 'gradient' || d['hero'] == 'block';
-    final fg = loud ? Colors.white : ink;
     return [
-      Container(
-        padding: loud ? const EdgeInsets.all(16) : const EdgeInsets.symmetric(vertical: 4),
-        decoration: loud ? BoxDecoration(color: color, borderRadius: BorderRadius.circular(math.min(radius + 4, 22))) : null,
-        child: col([
-          text(place.isEmpty ? _str(kind['name']) : place, size: 24, weight: FontWeight.w800, color: fg, title: true),
-          text('${rows.length} ${rows.length == 1 ? 'note' : 'notes'}', size: 12, color: fg.withValues(alpha: .75)),
-        ], gap: 0),
-      ),
-      TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search notes')),
-      pills(['All', ...tags], filter, (x) => setState(() => filter = x)),
+      toolTop(_TlTopModel(
+        big: '${rows.length}',
+        label: rows.length == 1 ? 'note' : 'notes',
+        find: 'Search notes',
+        choices: [for (final t in ['All', ...tags]) (t, 0, filter == t, () => setState(() => filter = t))],
+      )),
       button('+ New note', () => openNote({'id': '${DateTime.now().microsecondsSinceEpoch}', 'title': '', 'note': '', 'tag': filter == 'All' ? tags.first : filter, 'date': _tlDay(), 'pinned': false, 'shade': 0})),
       if (shown.isEmpty) empty(rows.isEmpty ? 'No notes yet. Write your first one.' : 'Nothing matches here'),
       Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1160,44 +1157,23 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     }
 
     return [
-      if (next != null)
-        hero(_tlUntil(next['date']) == 0 ? 'Today' : '${_tlUntil(next['date'])}', '${_tlUntil(next['date']) == 0 ? '' : 'days to '}${next['title']}')
-      else if (numbers.isNotEmpty)
-        hero(numbers.first.$1, numbers.first.$2, numbers.skip(1).toList(), doneShare),
-      if (kind['days'] == true)
-        Row(children: [
-          for (var n = 0; n < 7; n++)
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(right: 5),
-                child: button('${_tlWeek[DateTime.parse(_tlDay(n)).weekday - 1]}\n${DateTime.parse(_tlDay(n)).day}', () => setState(() => day = _tlDay(n)), ghost: day != _tlDay(n), size: 10.5, side: 0),
-              ),
-            ),
-        ]),
-      if (kind['search'] == true) TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search $many')),
+      toolTop(_TlTopModel(
+        big: next != null ? (_tlUntil(next['date']) == 0 ? 'Today' : '${_tlUntil(next['date'])}') : numbers.isEmpty ? null : numbers.first.$1,
+        label: next != null ? '${_tlUntil(next['date']) == 0 ? '' : 'days to '}${next['title']}' : numbers.isEmpty ? '' : numbers.first.$2,
+        stats: next != null || numbers.isEmpty ? const [] : numbers.skip(1).toList(),
+        part: next != null ? null : doneShare,
+        days: kind['days'] == true,
+        find: kind['search'] == true ? 'Search $many' : null,
+        choices: [for (final x in choices.isEmpty ? const <String>[] : ['All', ...choices]) (x, rows.where((r) => x == 'All' || r[kind['filter']] == x).length, x == filter, () => setState(() => filter = x))],
+      )),
       if (id == 'todo')
         Row(children: [
           Expanded(child: TextField(controller: quick, onSubmitted: (_) => addQuick(), style: style(13.5), decoration: deco('Add and press enter'))),
           const SizedBox(width: 8),
           small('+', addQuick),
         ]),
-      if (choices.isNotEmpty)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.only(bottom: shape == 'hard' ? 3 : 0),
-          child: Row(children: [
-            for (final x in ['All', ...choices])
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Builder(builder: (_) {
-                  final n = rows.where((r) => x == 'All' || r[kind['filter']] == x).length;
-                  return small(n > 0 ? '$x  $n' : x, () => setState(() => filter = x), ghost: x != filter);
-                }),
-              ),
-          ]),
-        ),
       if (shown.isEmpty) empty(rows.isEmpty ? 'No $many yet. Add your first one.' : 'Nothing matches here'),
-      for (final r in shown) entry(r),
+      if (shown.isNotEmpty) toolRows([for (final r in shown) entry(r)]),
       Container(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(round), boxShadow: shape == 'hard' ? [BoxShadow(color: ink, offset: const Offset(4, 4))] : [BoxShadow(color: color.withValues(alpha: .32), blurRadius: 24, offset: const Offset(0, 12))]),
         child: button('+  Add ${kind['noun']}', () => open({}), height: 52, size: 14),
@@ -1226,8 +1202,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     }
 
     return [
-      hero(_tlMoney(total), total > 0 ? 'current bill' : 'tap products to bill', stats.take(2).toList()),
-      TextField(controller: ctl('q'), onChanged: (_) => setState(() {}), style: style(13.5), decoration: deco('Search products')),
+      toolTop(_TlTopModel(big: _tlMoney(total), label: total > 0 ? 'current bill' : 'tap products to bill', stats: stats.take(2).toList(), find: 'Search products')),
       if (shown.isEmpty) empty('No products yet. Add your first one.'),
       for (var i = 0; i < shown.length; i += 2)
         IntrinsicHeight(
@@ -1317,25 +1292,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
 
   // ---- calculators and makers ----
 
-  Widget title() {
-    final row = Row(children: [
-      Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(math.min(round, 14)), boxShadow: shape == 'hard' ? [BoxShadow(color: ink, offset: const Offset(3, 3))] : [BoxShadow(color: color.withValues(alpha: .33), blurRadius: 16, offset: const Offset(0, 8))]),
-        child: Icon(_tlIcons[_str(kind['icon'])], size: 22, color: Colors.white),
-      ),
-      const SizedBox(width: 11),
-      Expanded(
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          text(place, size: 19, weight: FontWeight.w800, title: true),
-          text(_str(kind['label']), size: 11, color: mut),
-        ]),
-      ),
-    ]);
-    if (_str(d['hero']) == 'stripe') return Container(padding: const EdgeInsets.only(top: 12), decoration: BoxDecoration(border: Border(top: BorderSide(color: color, width: 6))), child: row);
-    return row;
-  }
+  Widget title() => toolTop(const _TlTopModel());
 
   /// A block on the app's own colour, with its icon very large behind.
   Widget painted(Widget child, {EdgeInsets pad = const EdgeInsets.all(18)}) {
@@ -1360,11 +1317,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     );
   }
 
-  Widget screen(String top, String big, [Widget? under]) => painted(Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
-        text(top, size: 13, color: Colors.white.withValues(alpha: .82), align: TextAlign.right),
-        FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerRight, child: text(big, size: 44, weight: FontWeight.w800, color: Colors.white, title: true)),
-        if (under != null) under,
-      ]));
+  Widget screen(String top, String big, [Widget? under]) => toolScreen(top, big, under);
 
   Widget legend(String label, String value, [Color? dot]) => Row(children: [
         if (dot != null) Container(width: 9, height: 9, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
