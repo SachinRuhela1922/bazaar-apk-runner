@@ -259,14 +259,33 @@ mixin _TlSkin<T extends StatefulWidget> on State<T> {
         ),
       ], gap: 3);
 
-  Widget empty(String message) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 26, horizontal: 12),
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Container(width: 62, height: 62, decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(round)), child: Icon(_tlIcons[_str(kind['icon'])], size: 28, color: tone)),
-          const SizedBox(height: 10),
-          text(message, size: 13, color: mut, align: TextAlign.center),
-        ]),
-      );
+  Widget empty(String message) {
+    Widget disc(double size, Color fill, Widget child) => Container(width: size, height: size, alignment: Alignment.center, decoration: BoxDecoration(shape: BoxShape.circle, color: fill), child: child);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        disc(
+          116,
+          color.withValues(alpha: .06),
+          disc(
+            82,
+            soft,
+            Transform.rotate(
+              angle: -.1,
+              child: Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(math.min(round, 18)), boxShadow: [BoxShadow(color: color.withValues(alpha: .35), blurRadius: 20, offset: const Offset(0, 10))]),
+                child: Icon(_tlIcons[_str(kind['icon'])], size: 26, color: Colors.white),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        text(message, size: 13, color: mut, align: TextAlign.center),
+      ]),
+    );
+  }
 
   Widget bar(double part, {double height = 8}) => ClipRRect(
         borderRadius: BorderRadius.circular(height),
@@ -281,82 +300,133 @@ mixin _TlSkin<T extends StatefulWidget> on State<T> {
 
   // ---- the header: one shape per design ----
 
-  Widget hero(String value, String label, [List<(String, String)> list = const []]) {
+  Widget ringOf(double part, double size, double width, Color track, Color fill, Widget child) => SizedBox(
+        width: size,
+        height: size,
+        child: Stack(alignment: Alignment.center, children: [
+          SizedBox(width: size - width, height: size - width, child: CircularProgressIndicator(value: part.clamp(0, 1).toDouble(), strokeWidth: width, strokeCap: StrokeCap.round, color: fill, backgroundColor: track)),
+          Padding(padding: EdgeInsets.all(width + 4), child: child),
+        ]),
+      );
+
+  /// [part] (0 to 1) draws a progress ring beside the big number.
+  Widget hero(String value, String label, [List<(String, String)> list = const [], double? part]) {
     final style_ = _str(d['hero']);
     final loud = style_ == 'gradient' || style_ == 'block';
+    final block = style_ == 'block';
     final fg = loud ? Colors.white : ink;
-    Widget title(Color c) => Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(_tlIcons[_str(kind['icon'])], size: 20, color: c),
-          const SizedBox(width: 9),
-          Flexible(child: text(place, size: 17, weight: FontWeight.w800, color: c, title: true)),
-        ]);
-    Widget big(double size, Color c) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, style: style(size, weight: FontWeight.w800, color: c, title: true)));
-    Widget? under(Color c) => list.isEmpty
+    final now = DateTime.now();
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    final today = '${days[now.weekday - 1]}, ${now.day} ${_tlMonths[now.month - 1]}';
+    final title = Row(children: [
+      Container(
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(color: loud ? Colors.white.withValues(alpha: .2) : soft, borderRadius: BorderRadius.circular(math.min(round, 14)), border: block ? Border.all(color: ink, width: 2) : null),
+        child: Icon(_tlIcons[_str(kind['icon'])], size: 21, color: loud ? Colors.white : tone),
+      ),
+      const SizedBox(width: 11),
+      Expanded(
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+          text(place, size: 18, weight: FontWeight.w800, color: fg, title: true),
+          text(today, size: 11, color: loud ? Colors.white.withValues(alpha: .82) : mut),
+        ]),
+      ),
+    ]);
+    final chips = list.isEmpty
         ? null
         : Padding(
             padding: const EdgeInsets.only(top: 14),
             child: Row(children: [
-              for (final (value_, name) in list)
+              for (var i = 0; i < list.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
                 Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    FittedBox(fit: BoxFit.scaleDown, child: text(value_, size: 17, weight: FontWeight.w800, color: c)),
-                    text(name, size: 10.5, color: c.withValues(alpha: .75)),
-                  ]),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
+                    decoration: BoxDecoration(
+                      color: loud ? Colors.white.withValues(alpha: .16) : panel,
+                      borderRadius: BorderRadius.circular(math.min(radius, 14)),
+                      border: Border.all(color: block ? ink : (loud ? Colors.white.withValues(alpha: .18) : line), width: block ? 2 : 1),
+                    ),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                      FittedBox(fit: BoxFit.scaleDown, child: text(list[i].$1, size: 17, weight: FontWeight.w800, color: fg)),
+                      text(list[i].$2, size: 10.5, color: fg.withValues(alpha: .78)),
+                    ]),
+                  ),
                 ),
+              ],
             ]),
           );
-    final extra = under(fg);
+    Widget big(double size, Color c) => FittedBox(fit: BoxFit.scaleDown, alignment: Alignment.centerLeft, child: Text(value, maxLines: 1, style: style(size, weight: FontWeight.w800, color: c, title: true)));
     if (style_ == 'ring') {
-      return Column(mainAxisSize: MainAxisSize.min, children: [
-        title(tone),
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        title,
         const SizedBox(height: 16),
-        Container(
-          width: 168,
-          height: 168,
-          padding: const EdgeInsets.all(18),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: paper, border: Border.all(color: color, width: 9), boxShadow: [BoxShadow(color: color.withValues(alpha: .45), blurRadius: 30)]),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            FittedBox(fit: BoxFit.scaleDown, child: text(value, size: 36, weight: FontWeight.w800)),
-            text(label, size: 11, color: mut, align: TextAlign.center),
-          ]),
+        Center(
+          child: Container(
+            decoration: BoxDecoration(shape: BoxShape.circle, boxShadow: [BoxShadow(color: color.withValues(alpha: .28), blurRadius: 34)]),
+            child: ringOf(
+              part ?? 1,
+              164,
+              12,
+              color.withValues(alpha: .2),
+              color,
+              Column(mainAxisSize: MainAxisSize.min, children: [
+                FittedBox(fit: BoxFit.scaleDown, child: text(value, size: 38, weight: FontWeight.w800)),
+                text(label, size: 11, color: mut, align: TextAlign.center),
+              ]),
+            ),
+          ),
         ),
-        if (extra != null) extra,
+        if (chips != null) chips,
       ]);
     }
-    if (style_ == 'type' || style_ == 'stripe') {
+    Widget body(double size, Color c) => Padding(
+          padding: const EdgeInsets.only(top: 16),
+          child: Row(children: [
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                big(size, c),
+                text(label, size: 12.5, weight: FontWeight.w600, color: loud ? Colors.white.withValues(alpha: .85) : mut),
+              ]),
+            ),
+            if (part != null) ...[
+              const SizedBox(width: 12),
+              ringOf(part, 76, 8, loud ? Colors.white.withValues(alpha: .25) : soft, loud ? Colors.white : color, FittedBox(child: text('${(part * 100).round()}%', size: 14.5, weight: FontWeight.w800, color: fg))),
+            ],
+          ]),
+        );
+    final column = Column(crossAxisAlignment: CrossAxisAlignment.stretch, mainAxisSize: MainAxisSize.min, children: [
+      title,
+      body(style_ == 'type' ? 56 : 46, loud ? Colors.white : tone),
+      if (chips != null) chips,
+    ]);
+    if (!loud) {
       final stripe = style_ == 'stripe';
       return Container(
         padding: EdgeInsets.only(top: stripe ? 12 : 0, bottom: 14),
-        decoration: BoxDecoration(border: Border(top: stripe ? BorderSide(color: color, width: 7) : BorderSide.none, bottom: BorderSide(color: stripe ? line : ink, width: stripe ? 1 : 2))),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          title(ink),
-          SizedBox(height: stripe ? 12 : 20),
-          big(stripe ? 40 : 56, tone),
-          text(stripe ? label : label.toUpperCase(), size: stripe ? 13 : 11, color: mut, title: stripe),
-          if (extra != null) extra,
-        ]),
+        decoration: BoxDecoration(border: Border(top: stripe ? BorderSide(color: color, width: 6) : BorderSide.none, bottom: BorderSide(color: stripe ? line : ink, width: stripe ? 1 : 2))),
+        child: column,
       );
     }
-    final block = style_ == 'block';
-    final r = BorderRadius.circular(block ? 18 : 26);
+    final r = BorderRadius.circular(block ? 18 : 28);
     return Container(
       margin: EdgeInsets.only(right: block ? 6 : 0, bottom: block ? 4 : 0),
-      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: block ? color : null,
-        gradient: block ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [color, deep]),
+        gradient: block ? null : LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color.lerp(color, Colors.white, .18)!, color, deep]),
         borderRadius: r,
         border: block ? Border.all(color: ink, width: 3) : null,
-        boxShadow: [BoxShadow(color: block ? ink : color.withValues(alpha: .3), offset: Offset(block ? 6 : 0, block ? 6 : 12), blurRadius: block ? 0 : 26)],
+        boxShadow: [BoxShadow(color: block ? ink : color.withValues(alpha: .3), offset: Offset(block ? 6 : 0, block ? 6 : 14), blurRadius: block ? 0 : 28)],
       ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-        title(fg),
-        const SizedBox(height: 18),
-        big(40, fg),
-        text(label, size: 12, color: fg.withValues(alpha: .85)),
-        if (extra != null) extra,
-      ]),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(block ? 15 : 28),
+        child: Stack(children: [
+          // The app's own icon, very large, is the header's picture.
+          Positioned(right: -26, top: -30, child: Transform.rotate(angle: -.21, child: Icon(_tlIcons[_str(kind['icon'])], size: 150, color: Colors.white.withValues(alpha: .13)))),
+          Padding(padding: const EdgeInsets.all(17), child: column),
+        ]),
+      ),
     );
   }
 }
@@ -745,13 +815,50 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
 
   // ---- one row ----
 
+  /// Each category of a list has its own colour: High is red, Medium amber, Low green.
+  static const _tones = [Color(0xFFEF4444), Color(0xFFF59E0B), Color(0xFF10B981), Color(0xFF3B82F6), Color(0xFF8B5CF6), Color(0xFFEC4899), Color(0xFF14B8A6)];
+  Color? toneOf(String key, Object? value) {
+    if (!fields.any((x) => x['key'] == key && x['type'] == 'choice')) return null;
+    final i = options(key).indexOf(_str(value));
+    return i < 0 ? null : _tones[i % _tones.length];
+  }
+
+  /// How far along the whole list is (0 to 1), or null for a list that has no "done".
+  double? get doneShare {
+    if (rows.isEmpty) return null;
+    final act = _str(kind['act']);
+    if (act == 'check') return rows.where((r) => r['done'] == true).length / rows.length;
+    if (act == 'streak') return rows.where((r) => marks(r).contains(_tlDay())).length / rows.length;
+    if (progress.length != 2) return null;
+    if (_str(kind['money']).isNotEmpty) {
+      final want = rows.fold<double>(0, (s, r) => s + _n(r[progress[1]]));
+      return want > 0 ? math.min(1, rows.fold<double>(0, (s, r) => s + _n(r[progress[0]])) / want) : null;
+    }
+    return rows.fold<double>(0, (s, r) => s + (_n(r[progress[1]]) > 0 ? math.min(1, _n(r[progress[0]]) / _n(r[progress[1]])) : 0)) / rows.length;
+  }
+
+  Widget chip(String label, Color? tint, IconData? icon) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        decoration: BoxDecoration(color: (tint ?? mut).withValues(alpha: .12), borderRadius: BorderRadius.circular(99)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (tint != null) Container(width: 6, height: 6, margin: const EdgeInsets.only(right: 4), decoration: BoxDecoration(color: tint, shape: BoxShape.circle)),
+          if (icon != null) Padding(padding: const EdgeInsets.only(right: 4), child: Icon(icon, size: 11, color: mut)),
+          Flexible(child: text(label, size: 10.5, weight: FontWeight.w700, color: tint ?? mut)),
+        ]),
+      );
+
   Widget entry(_TlRow r) {
     final rowId = _str(r['id']);
     final act = _str(kind['act']);
     final shown = fields.skip(1).where((x) => !const ['status', 'stage'].contains(x['key']) && _str(r[x['key']]).isNotEmpty).toList();
     final sub = progress.isNotEmpty
-        ? [if (_str(r['date']).isNotEmpty) 'by ${_tlNice(r['date'])}']
-        : [for (final x in shown) if (!const ['long', 'money', 'number'].contains(x['type'])) x['type'] == 'date' ? _tlNice(r[x['key']]) : _str(r[x['key']])];
+        ? [if (_str(r['date']).isNotEmpty) chip('by ${_tlNice(r['date'])}', null, Icons.calendar_today_outlined)]
+        : [
+            for (final x in shown)
+              if (!const ['long', 'money', 'number'].contains(x['type']))
+                chip(x['type'] == 'date' ? _tlNice(r[x['key']]) : _str(r[x['key']]), toneOf(_str(x['key']), r[x['key']]), switch (_str(x['type'])) { 'date' => Icons.calendar_today_outlined, 'time' => Icons.schedule, _ => null }),
+          ];
+    final mark = toneOf(_str(kind['filter']), r[kind['filter']]) ?? color;
     final long = shown.where((x) => x['type'] == 'long').firstOrNull;
     final total = _str(kind['money']).isEmpty ? 0.0 : totalOf(r);
     final done = r['done'] == true;
@@ -764,15 +871,24 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
     return box(
         col([
           Row(children: [
+            if (act != 'check' && act != 'countdown')
+              Container(
+                width: 40,
+                height: 40,
+                margin: const EdgeInsets.only(right: 11),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(color: mark.withValues(alpha: .12), borderRadius: BorderRadius.circular(math.min(round, 13))),
+                child: act == 'attend' ? text(_str(r['title']).isEmpty ? '?' : _str(r['title']).characters.first.toUpperCase(), size: 16, weight: FontWeight.w800, color: mark) : Icon(_tlIcons[_str(kind['icon'])], size: 20, color: mark),
+              ),
             if (act == 'check')
               Padding(
                 padding: const EdgeInsets.only(right: 11),
                 child: InkWell(
                   onTap: () => update(rowId, {'done': !done}),
                   child: Container(
-                    width: 26,
-                    height: 26,
-                    decoration: BoxDecoration(color: done ? color : Colors.transparent, borderRadius: BorderRadius.circular(math.min(round, 9)), border: Border.all(color: done ? color : mut, width: 2)),
+                    width: 28,
+                    height: 28,
+                    decoration: BoxDecoration(color: done ? color : Colors.transparent, borderRadius: BorderRadius.circular(math.min(round, 28)), border: Border.all(color: done ? color : mark, width: 2.5)),
                     child: done ? const Icon(Icons.check, size: 16, color: Colors.white) : null,
                   ),
                 ),
@@ -791,19 +907,20 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
                 onTap: () => open(r),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(_str(r['title']), style: style(14.5, weight: FontWeight.w800, color: done ? mut : null, title: true).copyWith(decoration: done ? TextDecoration.lineThrough : null)),
-                  if (sub.isNotEmpty) muted(sub.join(' · ')),
+                  if (sub.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 5), child: Wrap(spacing: 6, runSpacing: 4, children: sub)),
                   if (long != null) Text(_str(r[long['key']]), maxLines: 3, overflow: TextOverflow.ellipsis, style: style(11.5, color: mut)),
                 ]),
               ),
             ),
             if (total > 0 && progress.isEmpty) Padding(padding: const EdgeInsets.only(left: 8), child: text(_tlMoney(total), size: 14.5, weight: FontWeight.w800)),
-            if (act == 'step') ...[
-              const SizedBox(width: 8),
-              small('−', () => update(rowId, {'qty': _tlTrim(math.max(0, _n(r['qty']) - 1))}), ghost: true),
-              Padding(padding: const EdgeInsets.symmetric(horizontal: 7), child: text(_tlTrim(_n(r['qty'])), weight: FontWeight.w800, color: low ? _tlRed : null)),
-              small('+', () => update(rowId, {'qty': _tlTrim(_n(r['qty']) + 1)}), ghost: true),
-            ],
           ]),
+          if (act == 'step')
+            Row(children: [
+              Expanded(child: muted('In stock')),
+              small('−', () => update(rowId, {'qty': _tlTrim(math.max(0, _n(r['qty']) - 1))}), ghost: true),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: text(_tlTrim(_n(r['qty'])), weight: FontWeight.w800, color: low ? _tlRed : null)),
+              small('+', () => update(rowId, {'qty': _tlTrim(_n(r['qty']) + 1)}), ghost: true),
+            ]),
           if (low) text('Low stock: order more', size: 11, weight: FontWeight.w800, color: _tlRed),
           if (progress.length == 2) ...growth(r),
           if (act == 'stage')
@@ -1041,7 +1158,7 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
       if (next != null)
         hero(_tlUntil(next['date']) == 0 ? 'Today' : '${_tlUntil(next['date'])}', '${_tlUntil(next['date']) == 0 ? '' : 'days to '}${next['title']}')
       else if (numbers.isNotEmpty)
-        hero(numbers.first.$1, numbers.first.$2, numbers.skip(1).toList()),
+        hero(numbers.first.$1, numbers.first.$2, numbers.skip(1).toList(), doneShare),
       if (kind['days'] == true)
         Row(children: [
           for (var n = 0; n < 7; n++)
@@ -1059,10 +1176,27 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
           const SizedBox(width: 8),
           small('+', addQuick),
         ]),
-      if (choices.isNotEmpty) pills(['All', ...choices], filter, (x) => setState(() => filter = x)),
+      if (choices.isNotEmpty)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.only(bottom: shape == 'hard' ? 3 : 0),
+          child: Row(children: [
+            for (final x in ['All', ...choices])
+              Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: Builder(builder: (_) {
+                  final n = rows.where((r) => x == 'All' || r[kind['filter']] == x).length;
+                  return small(n > 0 ? '$x  $n' : x, () => setState(() => filter = x), ghost: x != filter);
+                }),
+              ),
+          ]),
+        ),
       if (shown.isEmpty) empty(rows.isEmpty ? 'No $many yet. Add your first one.' : 'Nothing matches here'),
       for (final r in shown) entry(r),
-      button('+ Add ${kind['noun']}', () => open({}), height: 50, size: 14),
+      Container(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(round), boxShadow: shape == 'hard' ? [BoxShadow(color: ink, offset: const Offset(4, 4))] : [BoxShadow(color: color.withValues(alpha: .32), blurRadius: 24, offset: const Offset(0, 12))]),
+        child: button('+  Add ${kind['noun']}', () => open({}), height: 52, size: 14),
+      ),
     ];
   }
 
@@ -1145,7 +1279,22 @@ class _ToolState extends State<_Tool> with _TlSkin<_Tool> {
           for (var i = 1; i < numbers.length; i++) ...[if (i > 1) const SizedBox(width: 10), Expanded(child: number(numbers[i], 21, ink))],
         ]),
       if (groups.isNotEmpty) head('By ${label.isEmpty ? 'group' : label}'),
-      for (final e in groups) col([spread(e.key, money ? _tlMoney(e.value) : _tlTrim(e.value), size: 12.5), bar(e.value / top, height: 9)], gap: 4),
+      if (groups.isNotEmpty)
+        box(col([
+          for (var i = 0; i < groups.length; i++)
+            Builder(builder: (_) {
+              final e = groups[i];
+              final dot = toneOf(chart, e.key) ?? _tones[(i + 3) % _tones.length];
+              return col([
+                Row(children: [
+                  Container(width: 9, height: 9, margin: const EdgeInsets.only(right: 8), decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+                  Expanded(child: text(e.key, size: 12.5)),
+                  text(money ? _tlMoney(e.value) : _tlTrim(e.value), size: 12.5, weight: FontWeight.w800),
+                ]),
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: LinearProgressIndicator(value: (e.value / top).clamp(0, 1).toDouble(), minHeight: 10, color: dot, backgroundColor: dot.withValues(alpha: .14))),
+              ], gap: 5);
+            }),
+        ], gap: 12)),
       if (engine == 'pos') head('Recent bills'),
       if (engine == 'pos' && sales.isEmpty) muted('Bills you charge show here.'),
       if (engine == 'pos')
