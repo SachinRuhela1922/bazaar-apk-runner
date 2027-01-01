@@ -22,6 +22,7 @@ import { ADS_DESIGNS } from './adsKinds.js';
 import { TOOL_DESIGNS, TOOL_KINDS } from './toolKinds.js';
 import { EDU_KINDS } from './eduKinds.js';
 import { GLASS_DESIGNS } from './glass.js';
+import { TOPUP_DESIGNS } from './topupDesigns.js';
 import { CLINIC_SCREENS, CLINIC_VIEWS } from './clinicViews.js';
 import { GYM_SCREENS, GYM_VIEWS } from './gymViews.js';
 import { RESTO_SCREENS, RESTO_VIEWS } from './restoViews.js';
@@ -1890,6 +1891,9 @@ export const COMPONENTS = {
   /* ---- Arabic classified ads (adsApp.js), with the marketplace backend ---- */
   adhome: { group: 'biz', label: 'Classified ads home', fields: { place: { type: 'text', max: 60, default: '', label: 'Market name' }, design: ADS_LOOK() } },
   adview: { group: 'biz', label: 'Classified ads screen', fields: { view: { type: 'select', options: [['saved', 'Saved'], ['post', 'Post an ad'], ['orders', 'Messages'], ['profile', 'Profile'], ['ad', 'Ad details'], ['admin', 'Admin']], default: 'saved', label: 'Screen' }, design: ADS_LOOK() } },
+  /* ---- Game top-up shop (topupApp.js), with its fixed backend (topupBackend.js) ---- */
+  tuhome: { group: 'biz', label: 'Top-up shop home', fields: { design: { type: 'select', options: TOPUP_DESIGNS.map((d) => [d.id, d.label]), default: 'oltin', label: 'Design' }, place: { type: 'text', max: 60, default: '', label: 'Shop name' }, as: { type: 'select', options: [['user', 'Customer'], ['admin', 'Owner']], default: 'user', label: 'Preview as' } } },
+  tuview: { group: 'biz', label: 'Top-up shop screen', fields: { design: { type: 'select', options: TOPUP_DESIGNS.map((d) => [d.id, d.label]), default: 'oltin', label: 'Design' }, view: { type: 'select', options: [['orders', 'My orders'], ['contact', 'Contact'], ['profile', 'Profile'], ['admin', 'Admin panel']], default: 'orders', label: 'Screen' }, as: { type: 'select', options: [['user', 'Customer'], ['admin', 'Owner']], default: 'user', label: 'Preview as' } } },
   /* ---- Rentals, projects, courier, card and listings: these work with the fixed backend (bizBackend.js) ---- */
   bzhome: { group: 'biz', label: 'Business home', fields: { design: GLASS_DESIGN(), place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
   bzview: { group: 'biz', label: 'Business screen', fields: { design: GLASS_DESIGN(), view: { type: 'select', options: [['items', 'Items and prices'], ['orders', 'Bookings and messages'], ['saved', 'Saved'], ['post', 'Post'], ['contact', 'Send a message'], ['about', 'Contact us'], ['reports', 'Reports'], ['profile', 'Profile']], default: 'items', label: 'Screen' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
