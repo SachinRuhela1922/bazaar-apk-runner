@@ -3,6 +3,44 @@
 part of 'leaves.dart';
 
 const _cbPop = [Color(0xFF4F46E5), Color(0xFFDB2777), Color(0xFF0F766E), Color(0xFFD97706)];
+final _cbPrayer = (jsonDecode(_tlConfig) as Map)['prayer'] as Map;
+
+/// The six times of a day in minutes after midnight. Mirrors prayerTimes in shared/communityKinds.js.
+List<int?> _cbTimes(DateTime day, double lat, double lon, double tz, int method, bool hanafi) {
+  const rad = math.pi / 180;
+  double turn(double x, num n) => x - n * (x / n).floor();
+  final days = DateTime.utc(day.year, day.month, day.day, 12).millisecondsSinceEpoch / 86400000 - 10957.5 - lon / 360;
+  final g = turn(357.529 + 0.98560028 * days, 360) * rad;
+  final q = turn(280.459 + 0.98564736 * days, 360);
+  final l = turn(q + 1.915 * math.sin(g) + 0.02 * math.sin(2 * g), 360) * rad;
+  final e = (23.439 - 0.00000036 * days) * rad;
+  final ra = turn(math.atan2(math.cos(e) * math.sin(l), math.cos(l)) / rad / 15, 24);
+  final decl = math.asin(math.sin(e) * math.sin(l));
+  final eqt = turn(q / 15 - ra + 12, 24) - 12;
+  final noon = 12 + tz - lon / 15 - eqt;
+  double? span(double altitude) {
+    final c = (math.sin(altitude * rad) - math.sin(decl) * math.sin(lat * rad)) / (math.cos(decl) * math.cos(lat * rad));
+    return c < -1 || c > 1 ? null : math.acos(c) / rad / 15;
+  }
+
+  final m = (_cbPrayer['methods'] as List)[method] as List;
+  final dawn = (m[1] as num).toDouble(), night = (m[2] as num).toDouble();
+  final horizon = span(-0.833);
+  final asr = span(math.atan(1 / ((hanafi ? 2 : 1) + math.tan((lat * rad - decl).abs()))) / rad);
+  int min(double h) => (turn(h, 24) * 60 + 0.5).floor() % 1440;
+  int? at(int sign, double? s) => s == null ? null : min(noon + sign * s);
+  return [at(-1, span(-dawn)), at(-1, horizon), min(noon), at(1, asr), at(1, horizon), night > 0 ? at(1, span(-night)) : horizon == null ? null : min(noon + horizon + 1.5)];
+}
+
+int _cbQibla(double lat, double lon) {
+  const rad = math.pi / 180;
+  final d = (39.8262 - lon) * rad;
+  final a = math.atan2(math.sin(d), math.cos(lat * rad) * math.tan(21.4225 * rad) - math.sin(lat * rad) * math.cos(d)) / rad;
+  return (a % 360).round() % 360;
+}
+
+String _cbClock(int? m) => m == null ? '--' : '${(m ~/ 60) % 12 == 0 ? 12 : (m ~/ 60) % 12}:${'${m % 60}'.padLeft(2, '0')} ${m < 720 ? 'AM' : 'PM'}';
+String _cbIso(DateTime d) => '${d.year}-${'${d.month}'.padLeft(2, '0')}-${'${d.day}'.padLeft(2, '0')}';
 
 class _Club extends StatefulWidget {
   const _Club({super.key, required this.env, required this.kind, required this.design, required this.color, required this.place});
@@ -56,6 +94,35 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
   String tab = '', note = '';
   bool busy = false, asked = false;
   int guideOpen = -1;
+  int city = 0, method = 0, count = 0;
+  bool hanafi = true;
+  String cat = 'All', person = '';
+
+  bool get generic => club['generic'] == true;
+  List<(String, String)> get local => [
+        if (club['times'] == true) ('times', 'Times'),
+        if (club['counter'] == true) ('tasbeeh', 'Tasbeeh'),
+        if (club['library'] != null) ('library', _str((club['library'] as Map)['label'])),
+      ];
+  String get first => local.isEmpty ? _str(parts.first['id']) : local.first.$1;
+  bool isLocal(String id) => id == 'guide' || local.any((l) => l.$1 == id);
+
+  Future<void> restore() async {
+    final p = await SharedPreferences.getInstance();
+    city = (p.getInt('club.${kind['id']}.city') ?? 0).clamp(0, (_cbPrayer['cities'] as List).length - 1);
+    method = (p.getInt('club.${kind['id']}.method') ?? 0).clamp(0, (_cbPrayer['methods'] as List).length - 1);
+    hanafi = p.getBool('club.${kind['id']}.hanafi') ?? true;
+    count = p.getInt('club.${kind['id']}.count') ?? 0;
+    if (mounted) setState(() {});
+  }
+
+  Future<void> remember() async {
+    final p = await SharedPreferences.getInstance();
+    await p.setInt('club.${kind['id']}.city', city);
+    await p.setInt('club.${kind['id']}.method', method);
+    await p.setBool('club.${kind['id']}.hanafi', hanafi);
+    await p.setInt('club.${kind['id']}.count', count);
+  }
 
   bool get online => AppData.instance.hasBackend && AppData.instance.loggedIn;
   bool get admin => me?['role'] == 'admin';
@@ -64,7 +131,8 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
   @override
   void initState() {
     super.initState();
-    tab = _str(parts.first['id']);
+    tab = first;
+    restore();
     AppData.instance.addListener(changed);
     changed();
   }
@@ -117,7 +185,8 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
   /// The open tab, and what lives inside the opened row.
   Future<void> load() async {
     final wanted = <String>{
-      if (tab == 'members') '' else if (tab != 'guide') tab,
+      if (tab == 'members') '' else if (!isLocal(tab)) tab,
+      if (club['meter'] != null && tab == (club['meter'] as Map)['plan']) _str((club['meter'] as Map)['skip']),
       if (open != null)
         for (final p in parts)
           if (p['parent'] == open!['kind']) _str(p['id']),
@@ -142,8 +211,10 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
     tab = next;
     open = form = null;
     guideOpen = -1;
+    cat = 'All';
+    note = '';
     setState(() {});
-    if (inside) run(load);
+    if (inside && !isLocal(next)) run(load);
   }
 
   Future<void> send(String api, Map<String, dynamic> body) => run(() async {
@@ -158,12 +229,34 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
   Widget one(String value, {double size = 13.5, FontWeight weight = FontWeight.w500, Color? tint, int lines = 1, bool title = false}) =>
       Text(value, maxLines: lines, overflow: TextOverflow.ellipsis, style: style(size, weight: weight, color: tint, title: title));
 
-  String heading(_TlRow r) => r['kind'] == 'match' ? '${r['title']} vs ${r['extra']}' : _str(r['title']).isEmpty ? _str(r['body']) : _str(r['title']);
+  String heading(_TlRow r) => r['kind'] == 'match'
+      ? '${r['title']} vs ${r['extra']}'
+      : _str(r['title']).isNotEmpty
+          ? _str(r['title'])
+          : _str(r['body']).isNotEmpty
+              ? _str(r['body'])
+              : _tlNice(r['day']);
+
+  List<String> told(_TlRow r) => [
+        for (final f in (partOf(_str(r['kind']))['fields'] as List).cast<Map>())
+          if (!const ['title', 'body', 'photo'].contains(f['key']) && f['type'] != 'phone' && _str(r[f['key']]).isNotEmpty)
+            _str(f['label']).startsWith('Quantity each')
+                ? '${r[f['key']]} a day'
+                : _str(f['label']).startsWith('Price for one')
+                    ? '₹${r[f['key']]} each'
+                    : _str(f['label']).startsWith('Age')
+                        ? '${r[f['key']]} years'
+                        : _str(f['label']).contains('₹')
+                            ? '₹${r[f['key']]}'
+                            : f['type'] == 'date'
+                                ? _tlNice(r[f['key']])
+                                : _str(r[f['key']]),
+      ];
   String sub(_TlRow r) {
     final likes = _n(r['likes']).round();
     final mark = _str(partOf(_str(r['kind']))['mark']);
     return [
-      if (r['kind'] == 'match') ...[_tlNice(r['day']), _str(r['link'])] else if (r['kind'] == 'gear') ...['Qty ${_str(r['num']).isEmpty ? '1' : r['num']}', _str(r['extra'])] else ...[_str(r['extra']), _tlNice(r['day'])],
+      if (generic) ...[...told(r), if (admin && partOf(_str(r['kind']))['forMember'] == true) _str(r['who'])] else if (r['kind'] == 'match') ...[_tlNice(r['day']), _str(r['link'])] else if (r['kind'] == 'gear') ...['Qty ${_str(r['num']).isEmpty ? '1' : r['num']}', _str(r['extra'])] else ...[_str(r['extra']), _tlNice(r['day'])],
       if (const ['video', 'call', 'world', 'group'].contains(r['kind'])) _str(r['who']),
       if (mark.isNotEmpty && likes > 0) '$likes ${mark == 'Join' ? 'joined' : mark == 'I am in' ? 'in' : mark == 'Done' ? 'done' : 'likes'}',
       if (r['status'] == 'Waiting') 'Waiting for approval',
@@ -200,7 +293,7 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
     Widget words(_TlRow r, {double size = 14.5, Color? tint, Color? soft_}) => Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
           one(heading(r), size: size, weight: FontWeight.w800, tint: tint, lines: 2, title: true),
           if (sub(r).isNotEmpty) one(sub(r), size: 11.5, tint: soft_ ?? mut, lines: 2),
-          if (_str(r['body']).isNotEmpty && _str(r['title']).isNotEmpty && const ['notice', 'call', 'duty'].contains(r['kind'])) one(_str(r['body']), size: 12, tint: soft_ ?? mut, lines: 3),
+          if (_str(r['body']).isNotEmpty && _str(r['title']).isNotEmpty && const ['notice', 'call', 'duty', 'post', 'profile', 'event', 'complaint'].contains(r['kind'])) one(_str(r['body']), size: 12, tint: soft_ ?? mut, lines: 3),
         ]);
     Widget line(_TlRow r, Widget lead) => Row(children: [lead, const SizedBox(width: 11), Expanded(child: words(r)), if (trail(r) != null) ...[const SizedBox(width: 8), trail(r)!]]);
     Widget disc(_TlRow r) => Container(
@@ -331,7 +424,22 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
       ctl('cb $key').text = _str(row?[key]);
     }
     form = {'kind': id, 'parent': row?['parent'] ?? parent, 'id': row?['id'] ?? ''};
+    person = '';
+    note = '';
     setState(() {});
+    if (partOf(id)['forMember'] == true) {
+      run(() async {
+        final res = await AppData.instance.api('club_members', method: 'POST', body: {}, quiet: true) as Map;
+        members = [for (final r in res['items'] as List? ?? const []) (r as Map).cast<String, dynamic>()];
+      });
+    }
+  }
+
+  Future<void> chooseDay(String key) async {
+    final box_ = ctl('cb $key');
+    final now = DateTime.now();
+    final day = await showDatePicker(context: context, initialDate: DateTime.tryParse(box_.text) ?? now, firstDate: DateTime(now.year - 3), lastDate: DateTime(now.year + 3));
+    if (day != null && mounted) setState(() => box_.text = _cbIso(day));
   }
 
   List<Widget> formView() {
@@ -342,17 +450,29 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
         IconButton(onPressed: () => setState(() => form = null), icon: Icon(Icons.close, color: ink)),
         Expanded(child: one('${form!['id'] == '' ? 'New' : 'Edit'} ${p['one']}', size: 18, weight: FontWeight.w800, title: true)),
       ]),
+      if (p['forMember'] == true && form!['id'] == '')
+        box(col([
+          muted('For which member'),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final m in members.where((m) => m['status'] == 'Live')) small(_str(m['name']), () => setState(() => person = _str(m['uid'])), ghost: person != m['uid']),
+          ]),
+        ], gap: 6)),
       box(col([
         for (final f in (p['fields'] as List).cast<Map>())
-          if (f['type'] == 'team' && teams.isNotEmpty) ...[
+          if (f['type'] == 'choice') ...[
+            muted(_str(f['label'])),
+            pills((f['options'] as List).cast<String>(), ctl('cb ${f['key']}').text, (x) => setState(() => ctl('cb ${f['key']}').text = x)),
+          ] else if (f['type'] == 'team' && teams.isNotEmpty) ...[
             muted(_str(f['label'])),
             pills(teams, ctl('cb ${f['key']}').text, (x) => setState(() => ctl('cb ${f['key']}').text = x)),
+          ] else if (f['type'] == 'date') ...[
+            muted(_str(f['label'])),
+            button(ctl('cb ${f['key']}').text.isEmpty ? 'Choose date' : ctl('cb ${f['key']}').text, () => chooseDay(_str(f['key'])), ghost: true),
           ] else
-            input('cb ${f['key']}', _str(f['label']), type: f['type'] == 'long' ? 'long' : const ['number', 'score'].contains(f['type']) ? 'number' : 'text'),
-        if ((p['fields'] as List).any((f) => (f as Map)['type'] == 'date')) muted('Write dates as 2027-01-31'),
+            input('cb ${f['key']}', _str(f['label']), type: f['type'] == 'long' ? 'long' : const ['number', 'score'].contains(f['type']) ? 'number' : f['type'] == 'phone' ? 'phone' : 'text'),
       ], gap: 9)),
       button(busy ? 'Saving…' : 'Save', () {
-        final body = <String, dynamic>{'id': form!['id'], 'kind': form!['kind'], 'parent': form!['parent']};
+        final body = <String, dynamic>{'id': form!['id'], 'kind': form!['kind'], 'parent': form!['parent'], 'member': person};
         for (final f in (p['fields'] as List).cast<Map>()) {
           body[_str(f['key'])] = ctl('cb ${f['key']}').text.trim();
         }
@@ -411,8 +531,8 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
       Row(children: [
         IconButton(onPressed: () => setState(() => open = null), icon: Icon(Icons.arrow_back, color: ink)),
         Expanded(child: one(_str(p['one']), size: 14, weight: FontWeight.w800, tint: mut)),
-        if (mine || admin) IconButton(onPressed: () => edit(_str(r['kind']), row: r), icon: Icon(Icons.edit_outlined, color: ink)),
-        if (mine || admin)
+        if (admin || (mine && p['forMember'] != true)) IconButton(onPressed: () => edit(_str(r['kind']), row: r), icon: Icon(Icons.edit_outlined, color: ink)),
+        if (admin || (mine && p['forMember'] != true))
           IconButton(
             onPressed: () {
               if (sure('cb ${r['id']}')) send('club_remove', {'id': r['id']});
@@ -421,13 +541,18 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
           ),
       ]),
       if (r['kind'] == 'video') cover(r, 190),
+      if (generic && _str(r['photo']).startsWith('http'))
+        ClipRRect(borderRadius: BorderRadius.circular(math.min(radius, 14)), child: Image.network(_str(r['photo']), height: 200, fit: BoxFit.cover, errorBuilder: (context, error, stack) => const SizedBox.shrink())),
       text(heading(r), size: 22, weight: FontWeight.w800, title: true),
       if (sub(r).isNotEmpty) muted(sub(r)),
       if (r['kind'] == 'match' && scored(r)) Center(child: text('${r['num']} : ${r['num2']}', size: 44, weight: FontWeight.w900, color: tone)),
       if (web && r['kind'] == 'video') button('Watch', () => launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication), height: 50, size: 15),
-      if (!web && link.isNotEmpty && r['kind'] != 'match') box(Row(children: [Expanded(child: Text(link, style: style(14, weight: FontWeight.w800))), small('Copy', () => copy(link))])),
+      if (!generic && !web && link.isNotEmpty && r['kind'] != 'match') box(Row(children: [Expanded(child: Text(link, style: style(14, weight: FontWeight.w800))), small('Copy', () => copy(link))])),
       if (_str(r['body']).isNotEmpty) box(text(_str(r['body']), size: 13.5)),
       if (r['kind'] == 'team' && _str(r['extra']).isNotEmpty) button('Call the captain', () => launchUrl(Uri.parse('tel:${r['extra']}')), ghost: true),
+      for (final f in (p['fields'] as List).cast<Map>())
+        if (f['type'] == 'phone' && _str(r[f['key']]).isNotEmpty) button('Call ${r[f['key']]}', () => launchUrl(Uri.parse('tel:${r[f['key']]}'))),
+      if (p['copy'] == true) sharing(_str(r['body']).isNotEmpty ? _str(r['body']) : _str(r['title'])),
       if (mark.isNotEmpty) button(marked.contains(r['id']) ? '$mark ✓' : mark, () => send('club_mark', {'id': r['id']}), ghost: !marked.contains(r['id'])),
       if (admin && r['status'] == 'Waiting') button('Approve', () => send('club_approve', {'id': r['id'], 'table': 'entry', 'status': 'Live'})),
       for (final child in parts.where((c) => c['parent'] == r['kind'])) ...[
@@ -477,6 +602,154 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
         ]),
       ];
 
+  Widget sharing(String value) => Row(children: [
+        Expanded(child: button('Copy', () => copy(value), ghost: true, height: 36, size: 12)),
+        const SizedBox(width: 8),
+        Expanded(child: button('WhatsApp', () => launchUrl(Uri.parse('https://wa.me/?text=${Uri.encodeComponent(value)}'), mode: LaunchMode.externalApplication), height: 36, size: 12)),
+      ]);
+
+  List<Widget> timesView() {
+    final cities = (_cbPrayer['cities'] as List).cast<List>();
+    final methods = (_cbPrayer['methods'] as List).cast<List>();
+    final names = (_cbPrayer['names'] as List).cast<String>();
+    final c = cities[city];
+    final lat = (c[1] as num).toDouble(), lon = (c[2] as num).toDouble();
+    final now = DateTime.now();
+    final list = _cbTimes(now, lat, lon, now.timeZoneOffset.inMinutes / 60, method, hanafi);
+    final minute = now.hour * 60 + now.minute;
+    var next = 0;
+    for (var i = 0; i < list.length; i++) {
+      if (i != 1 && list[i] != null && list[i]! > minute) {
+        next = i;
+        break;
+      }
+    }
+    final toward = _cbQibla(lat, lon);
+    void change(VoidCallback set_) {
+      setState(set_);
+      remember();
+    }
+
+    Widget pick(String label, int value, List<String> options, void Function(int) set_) => col([
+          muted(label),
+          DropdownButtonFormField<int>(
+            initialValue: value,
+            isExpanded: true,
+            dropdownColor: panel,
+            decoration: deco(''),
+            style: style(13.5),
+            items: [for (final (i, o) in options.indexed) DropdownMenuItem(value: i, child: Text(o, overflow: TextOverflow.ellipsis))],
+            onChanged: (v) {
+              if (v != null) change(() => set_(v));
+            },
+          ),
+        ], gap: 3);
+    return [
+      pick('City', city, [for (final c in cities) _str(c[0])], (v) => city = v),
+      box(col([
+        for (var i = 0; i < list.length; i++)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            decoration: BoxDecoration(color: i == next ? color : Colors.transparent, borderRadius: BorderRadius.circular(10)),
+            child: Row(children: [
+              Expanded(child: text(names[i], size: 14.5, weight: FontWeight.w800, color: i == next ? Colors.white : ink, title: true)),
+              text(_cbClock(list[i]), size: 14.5, weight: FontWeight.w800, color: i == next ? Colors.white : ink),
+            ]),
+          ),
+      ], gap: 2)),
+      box(Row(children: [
+        Container(width: 62, height: 62, decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: line_, width: 2)), child: Transform.rotate(angle: toward * math.pi / 180, child: Icon(Icons.navigation, size: 34, color: color))),
+        const SizedBox(width: 14),
+        Expanded(child: col([text('Qibla $toward° from north', size: 15, weight: FontWeight.w800), muted(_str(c[0]))], gap: 2)),
+      ])),
+      pick('Method', method, [for (final m in methods) _str(m[0])], (v) => method = v),
+      pills(const ['Asr: Hanafi', 'Asr: Shafi'], hanafi ? 'Asr: Hanafi' : 'Asr: Shafi', (x) => change(() => hanafi = x == 'Asr: Hanafi')),
+    ];
+  }
+
+  void tap(int n) {
+    setState(() => count = n);
+    remember();
+  }
+
+  List<Widget> tasbeehView() => [
+        Center(
+          child: Material(
+            color: color,
+            shape: CircleBorder(side: BorderSide(color: line_, width: 10)),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: () {
+                HapticFeedback.lightImpact();
+                tap(count + 1);
+              },
+              child: SizedBox(width: 190, height: 190, child: Center(child: text('$count', size: 56, weight: FontWeight.w900, color: Colors.white))),
+            ),
+          ),
+        ),
+        Center(child: muted('Tap to count. Round ${count ~/ 33 + 1}, ${count % 33} of 33')),
+        button('Start again', () => tap(0), ghost: true),
+      ];
+
+  List<Widget> libraryView() {
+    final items = ((club['library'] as Map)['items'] as List).cast<List>();
+    final arabic = RegExp(r'[\u0600-\u06FF]');
+    return [
+      pills(['All', ...{for (final x in items) _str(x[0])}], cat, (x) => setState(() => cat = x)),
+      for (final x in items)
+        if (cat == 'All' || x[0] == cat)
+          box(col([
+            Text(_str(x[1]), textDirection: arabic.hasMatch(_str(x[1])) ? TextDirection.rtl : TextDirection.ltr, style: style(arabic.hasMatch(_str(x[1])) ? 22 : 15, title: true).copyWith(height: 1.8)),
+            muted(x.length > 2 ? _str(x[2]) : _str(x[0])),
+            sharing(x.length > 2 ? '${x[1]}\n${x[2]}' : _str(x[1])),
+          ], gap: 7)),
+    ];
+  }
+
+  /// This month's daily order so far.
+  Widget month(_TlRow plan) {
+    final now = DateTime.now();
+    final today = _cbIso(now), start = _str(plan['day']);
+    final firstDay = '${today.substring(0, 7)}-01';
+    final from = start.compareTo(firstDay) > 0 ? start : firstDay;
+    var days = 0, off = 0;
+    if (from.compareTo(today) <= 0) {
+      off = {
+        for (final s in rowsOf(_str((club['meter'] as Map)['skip'])))
+          if (s['uid'] == plan['uid'] && _str(s['day']).compareTo(from) >= 0 && _str(s['day']).compareTo(today) <= 0) _str(s['day']),
+      }.length;
+      days = now.day - int.parse(from.substring(8, 10)) + 1 - off;
+    }
+    final total = days * _n(plan['num']).toDouble();
+    final amount = (total * _n(plan['num2']).toDouble()).round();
+    return box(col([
+      muted('This month so far${admin ? ' · ${plan['who']}' : ''}'),
+      text('₹$amount', size: 26, weight: FontWeight.w900, color: tone, title: true),
+      text('${plan['title']}: ${total == total.roundToDouble() ? total.round() : total} in $days days, $off off', size: 12.5),
+    ], gap: 3));
+  }
+
+  List<Widget> listView(_TlRow part) {
+    var rows = rowsOf(tab);
+    final filter = _str(part['filter']);
+    final options = filter.isEmpty ? <String>[] : ((part['fields'] as List).cast<Map>().firstWhere((f) => f['key'] == filter)['options'] as List).cast<String>();
+    if (filter.isNotEmpty && cat != 'All') rows = [for (final r in rows) if (r[filter] == cat) r];
+    final sum = part['sum'] as Map?;
+    var total = 0.0;
+    if (sum != null) {
+      for (final r in rows) {
+        if (sum['unless'] == null || r['extra'] != sum['unless']) total += _n(r[sum['key']]).toDouble();
+      }
+    }
+    return [
+      if (sum != null) box(col([muted('${sum['label']}${rowsOf(tab).length >= 200 ? ' (latest 200 entries)' : ''}'), text('₹${total.round()}', size: 28, weight: FontWeight.w900, color: tone, title: true)], gap: 2)),
+      if (club['meter'] != null && tab == (club['meter'] as Map)['plan']) for (final r in rows) month(r),
+      if (filter.isNotEmpty) pills(['All', ...options], cat, (x) => setState(() => cat = x)),
+      if (busy && lists[tab] == null) const Center(child: CircularProgressIndicator()) else listOf(rows),
+      if (part['by'] != 'admin' || admin) button('Add ${part['one']}', () => edit(tab)),
+    ];
+  }
+
   List<Widget> guideView() => [
         for (final (i, g) in (club['guides'] as List).cast<Map>().indexed)
           box(col([
@@ -523,24 +796,28 @@ class _ClubState extends State<_Club> with _TlSkin<_Club> {
   Widget build(BuildContext context) {
     if (form != null) return col([...formView(), if (note.isNotEmpty) muted(note)]);
     if (open != null) return col([...openView(), if (note.isNotEmpty) muted(note)]);
-    final tabs = [for (final p in parts) if (p['parent'] == null) (_str(p['id']), _str(p['label'])), ('guide', 'Guides'), if (admin) ('members', 'Members')];
+    final tabs = [...local, for (final p in parts) if (p['parent'] == null) (_str(p['id']), _str(p['label'])), ('guide', 'Guides'), if (admin) ('members', 'Members')];
     final current = tabs.firstWhere((t) => t.$1 == tab, orElse: () => tabs.first);
-    final part = tab == 'guide' || tab == 'members' ? null : partOf(tab);
+    final part = isLocal(tab) || tab == 'members' ? null : partOf(tab);
     return col([
       header(),
       pills([for (final t in tabs) t.$2], current.$2, (x) => go(tabs.firstWhere((t) => t.$2 == x).$1)),
       if (tab == 'guide')
         ...guideView()
+      else if (tab == 'times')
+        ...timesView()
+      else if (tab == 'tasbeeh')
+        ...tasbeehView()
+      else if (tab == 'library')
+        ...libraryView()
       else if (me == null || !inside)
         gate()
       else if (tab == 'members')
         ...membersView()
       else if (part!['chat'] == true)
         ...chat(tab, null)
-      else ...[
-        if (busy && lists[tab] == null) const Center(child: CircularProgressIndicator()) else listOf(rowsOf(tab)),
-        if (part['by'] != 'admin' || admin) button('Add ${part['one']}', () => edit(tab)),
-      ],
+      else
+        ...listView(part),
       if (note.isNotEmpty) muted(note),
       if (AppData.instance.hasBackend && AppData.instance.loggedIn) button('Log out', () => AppData.instance.run({'type': 'logout'}), ghost: true, height: 34, size: 11.5),
     ]);

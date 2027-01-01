@@ -2,6 +2,8 @@
 // write it, and the guides it ships with. Read by the server (clubBackend.js), the web preview
 // (ClubLeaves.jsx) and the phone app (scripts/tool-dart.mjs).
 
+import { COMMUNITY_KINDS } from './communityKinds.js';
+
 const f = (key, label, type = 'text') => ({ key, label, type });
 // by: who adds it ('admin' or 'member'). review: a member's post waits for the admin. own: only its writer and
 // the admin see it. parent: it lives inside another kind. mark: what tapping it does for a member.
@@ -72,6 +74,7 @@ export const CLUB_KINDS = [
       guide('Run a mini game night', 'Pick one game, write three rules, set a start time in your post and keep a spare round for late players. Change the host each week.'),
     ],
   },
+  ...COMMUNITY_KINDS,
 ];
 
 export const clubKindOf = (id) => CLUB_KINDS.find((k) => k.id === id) || CLUB_KINDS[0];

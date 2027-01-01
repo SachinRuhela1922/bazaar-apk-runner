@@ -33,6 +33,10 @@ export function clubApis(id) {
   const byAdmin = any(kind.parts.filter((p) => p.by === 'admin'));
   const review = any(kind.parts.filter((p) => p.review));
   const own = any(kind.parts.filter((p) => p.own));
+  const personal = kind.parts.filter((p) => p.forMember);
+  const forMember = any(personal);
+  const personalRow = personal.length ? `(${personal.map((p) => `it.kind == "${p.id}"`).join(' || ')})` : 'false';
+  const adults = kind.parts.filter((p) => p.adult).map((p) => when(`input.kind == "${p.id}" && number(input.${p.adult}) < 18`, [fail('Only for people aged 18 or older')]));
   // Every call but the first needs an account the admin has let in.
   const inside = [one('member', 'me', [where('uid', 'user.id')]), when(`!(${ADMIN}) && (!me || me.status != "Live")`, [fail('Your account is waiting for approval')])];
   return [
@@ -54,17 +58,29 @@ export function clubApis(id) {
       find('mark', 'marks', [where('uid', 'user.id')]),
       done({ items: 'items', waiting: 'waiting', marks: 'marks' }),
     ]),
-    flow('club_save', [input('id'), input('kind', true), input('parent'), input('title'), input('body', false, 'long'), input('extra'), input('link'), input('photo'), input('day'), input('num'), input('num2')], [
+    flow('club_save', [input('id'), input('kind', true), input('parent'), input('title'), input('body', false, 'long'), input('extra'), input('link'), input('photo'), input('day'), input('num'), input('num2'), input('member')], [
       ...inside,
       when(`!${known}`, [fail('Unknown list')]),
       when(`${byAdmin} && !(${ADMIN})`, [fail('Only the admin can add this')]),
-      when('trim(input.title) == "" && trim(input.body) == ""', [fail('Write something first')]),
+      when(`${forMember} && !(${ADMIN})`, [fail('Only the admin can change this')]),
+      when('trim(input.title) == "" && trim(input.body) == "" && input.day == ""', [fail('Write something first')]),
+      ...adults,
+      // A day off cannot be written after the delivery, or the bill could be cut afterwards.
+      ...(kind.meter ? [when(`input.kind == "${kind.meter.skip}" && !(${ADMIN}) && input.day < indiaToday()`, [fail('Choose today or a later date')])] : []),
       when('input.id == ""', [
         set('status', `if(${review} && !(${ADMIN}), "Waiting", "Live")`),
-        create('entry', { kind: 'input.kind', parent: 'input.parent', uid: 'user.id', who: 'me.name', title: 'trim(input.title)', body: 'trim(input.body)', extra: 'input.extra', link: 'trim(input.link)', photo: 'trim(input.photo)', day: 'input.day', num: 'input.num', num2: 'input.num2', likes: '0', status: 'status' }),
+        set('owner', 'user.id'),
+        set('name', 'me.name'),
+        when(forMember, [
+          one('member', 'them', [where('uid', 'input.member')]),
+          when('!them', [fail('Choose a member')]),
+          set('owner', 'them.uid'),
+          set('name', 'them.name'),
+        ]),
+        create('entry', { kind: 'input.kind', parent: 'input.parent', uid: 'owner', who: 'name', title: 'trim(input.title)', body: 'trim(input.body)', extra: 'input.extra', link: 'trim(input.link)', photo: 'trim(input.photo)', day: 'input.day', num: 'input.num', num2: 'input.num2', likes: '0', status: 'status' }),
       ], [
         one('entry', 'it', [where('id', 'input.id')]),
-        when(`!it || (it.uid != user.id && !(${ADMIN}))`, [fail('This is not yours to change')]),
+        when(`!it || it.kind != input.kind || (it.uid != user.id && !(${ADMIN}))`, [fail('This is not yours to change')]),
         set('status', `if(${review} && !(${ADMIN}), "Waiting", it.status)`),
         update('entry', 'it.id', { title: 'trim(input.title)', body: 'trim(input.body)', extra: 'input.extra', link: 'trim(input.link)', photo: 'trim(input.photo)', day: 'input.day', num: 'input.num', num2: 'input.num2', status: 'status' }),
       ]),
@@ -73,7 +89,7 @@ export function clubApis(id) {
     flow('club_remove', [input('id', true)], [
       ...inside,
       one('entry', 'it', [where('id', 'input.id')]),
-      when(`!it || (it.uid != user.id && !(${ADMIN}))`, [fail('This is not yours to remove')]),
+      when(`!it || (it.uid != user.id && !(${ADMIN})) || (${personalRow} && !(${ADMIN}))`, [fail('This is not yours to remove')]),
       { type: 'delete', table: 'entry', id: 'it.id' },
       done(),
     ]),
@@ -96,6 +112,8 @@ export function clubApis(id) {
     ]),
     flow('club_members', [], [
       ...inside,
+      // In the new community apps only the admin may list who else is a member.
+      ...(kind.sample ? [when(`!(${ADMIN})`, [fail('Only the admin can see members')])] : []),
       when(ADMIN, [find('member', 'items')], [find('member', 'items', [where('status', '"Live"')])]),
       done({ items: 'items' }),
     ]),

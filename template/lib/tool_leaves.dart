@@ -5,6 +5,13 @@ typedef _TlRow = Map<String, dynamic>;
 
 const _tlRed = Color(0xFFDC2626);
 const _tlIcons = <String, IconData>{
+  'moon': Icons.nightlight_outlined,
+  'pen': Icons.edit_note,
+  'bag': Icons.work_outline,
+  'heart': Icons.favorite_outline,
+  'drop': Icons.water_drop_outlined,
+  'temple': Icons.account_balance_outlined,
+  'building': Icons.apartment,
   'cap': Icons.school_outlined,
   'glasses': Icons.auto_stories_outlined,
   'library': Icons.local_library_outlined,
