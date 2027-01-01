@@ -50,6 +50,7 @@ part 'video_leaves.dart';
 part 'rent_leaves.dart';
 part 'piano_leaves.dart';
 part 'club_leaves.dart';
+part 'ads_leaves.dart';
 part 'form_leaves.dart';
 part 'chart_leaves.dart';
 part 'nav_leaves.dart';
@@ -240,7 +241,7 @@ Widget buildLeaf(BuildContext context, Map<String, dynamic> c, LeafEnv env) {
       return _avatar(p, env, primary);
     default:
       final type = '${c['type']}';
-      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _sectionLeaf(context, type, p, env, primary) ?? _proLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? _shopLeaf(context, type, p, env, primary) ?? _socialLeaf(context, type, p, env, primary) ?? _foodLeaf(context, type, p, env, primary) ?? _moneyLeaf(context, type, p, env, primary) ?? _loopLeaf(context, type, p, env, primary) ?? _hotelLeaf(context, type, p, env, primary) ?? _propLeaf(context, type, p, env, primary) ?? _restoLeaf(context, type, p, env, primary) ?? _gymLeaf(context, type, p, env, primary) ?? _clinicLeaf(context, type, p, env, primary) ?? _salonLeaf(context, type, p, env, primary) ?? _serviceLeaf(context, type, p, env, primary) ?? _bizLeaf(context, type, p, env, primary) ?? _toolLeaf(context, type, p, env, primary) ?? _eduLeaf(context, type, p, env, primary) ?? _coachingLeaf(context, type, p, env, primary) ?? _uiLeaf(context, type, p, env, primary) ?? _mobileLeaf(context, type, p, env, primary) ?? _storageLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
+      return _navLeaf(context, type, p, env, primary) ?? _contentLeaf(context, type, p, env, primary) ?? _formLeaf(context, type, p, env, primary) ?? _chartLeaf(context, type, p, env, primary) ?? _appLeaf(context, type, p, env, primary) ?? _sectionLeaf(context, type, p, env, primary) ?? _proLeaf(context, type, p, env, primary) ?? _ecomLeaf(context, type, p, env, primary) ?? _shopLeaf(context, type, p, env, primary) ?? _socialLeaf(context, type, p, env, primary) ?? _foodLeaf(context, type, p, env, primary) ?? _moneyLeaf(context, type, p, env, primary) ?? _loopLeaf(context, type, p, env, primary) ?? _hotelLeaf(context, type, p, env, primary) ?? _propLeaf(context, type, p, env, primary) ?? _restoLeaf(context, type, p, env, primary) ?? _gymLeaf(context, type, p, env, primary) ?? _clinicLeaf(context, type, p, env, primary) ?? _salonLeaf(context, type, p, env, primary) ?? _serviceLeaf(context, type, p, env, primary) ?? _adsLeaf(context, type, p, env) ?? _bizLeaf(context, type, p, env, primary) ?? _toolLeaf(context, type, p, env, primary) ?? _eduLeaf(context, type, p, env, primary) ?? _coachingLeaf(context, type, p, env, primary) ?? _uiLeaf(context, type, p, env, primary) ?? _mobileLeaf(context, type, p, env, primary) ?? _storageLeaf(context, type, p, env, primary) ?? const SizedBox.shrink();
   }
 }
 

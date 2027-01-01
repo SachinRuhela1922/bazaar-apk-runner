@@ -66,6 +66,8 @@ class BuiltApp extends StatelessWidget {
     return MaterialApp(
       title: (app['name'] as String?) ?? 'App',
       debugShowCheckedModeBanner: false,
+      // An Arabic app (design.rtl) reads right to left, the navigation bar too.
+      builder: design['rtl'] == true ? (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!) : null,
       themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
       theme: ThemeData(
         colorScheme: lightScheme,

@@ -18,6 +18,7 @@ import { COACHING_VIEWS } from './coachingViews.js';
 import { SALON_SCREENS, SALON_VIEWS } from './salonViews.js';
 import { SERVICE_KINDS } from './serviceKinds.js';
 import { BIZ_KINDS } from './bizKinds.js';
+import { ADS_DESIGNS } from './adsKinds.js';
 import { TOOL_DESIGNS, TOOL_KINDS } from './toolKinds.js';
 import { EDU_KINDS } from './eduKinds.js';
 import { GLASS_DESIGNS } from './glass.js';
@@ -87,6 +88,7 @@ const HOTEL_LOOK = () => ({ type: 'select', options: [['lake', 'Lake'], ['dusk',
 const HOTEL_AS = () => ({ type: 'select', options: [['user', 'Guest'], ['desk', 'Front desk'], ['housekeeping', 'Housekeeping'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const SERVICE_LOOK = () => ({ type: 'select', options: SERVICE_KINDS.map((k) => [k.id, k.label]), default: 'laundry', label: 'Service' });
 const SERVICE_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['technician', 'Technician'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
+const ADS_LOOK = () => ({ type: 'select', options: ADS_DESIGNS.map((d) => [d.id, d.label]), default: 'royal', label: 'Design' });
 const BIZ_LOOK = () => ({ type: 'select', options: BIZ_KINDS.map((k) => [k.id, k.label]), default: 'carrental', label: 'Business' });
 const BIZ_AS = () => ({ type: 'select', options: [['user', 'Customer'], ['staff', 'Team member'], ['admin', 'Owner']], default: 'user', label: 'Preview as' });
 const GLASS_DESIGN = () => ({ type: 'select', options: [['classic', 'Classic'], ...GLASS_DESIGNS.map((d) => [d.id, d.label])], default: 'classic', label: 'Design' });
@@ -1885,6 +1887,9 @@ export const COMPONENTS = {
   /* ---- Home and vehicle services: these work with the fixed service backend (serviceBackend.js) ---- */
   svhome: { group: 'service', label: 'Service home', fields: { design: GLASS_DESIGN(), place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
   svview: { group: 'service', label: 'Service screen', fields: { design: GLASS_DESIGN(), view: { type: 'select', options: [['book', 'Book a visit'], ['bookings', 'Bookings'], ['services', 'Services and prices'], ['offers', 'Offers'], ['reviews', 'Reviews'], ['reports', 'Reports'], ['about', 'Contact us'], ['profile', 'Profile']], default: 'book', label: 'Screen' }, look: SERVICE_LOOK(), color: COLOR(), as: SERVICE_AS() } },
+  /* ---- Arabic classified ads (adsApp.js), with the marketplace backend ---- */
+  adhome: { group: 'biz', label: 'Classified ads home', fields: { place: { type: 'text', max: 60, default: '', label: 'Market name' }, design: ADS_LOOK() } },
+  adview: { group: 'biz', label: 'Classified ads screen', fields: { view: { type: 'select', options: [['saved', 'Saved'], ['post', 'Post an ad'], ['orders', 'Messages'], ['profile', 'Profile'], ['ad', 'Ad details'], ['admin', 'Admin']], default: 'saved', label: 'Screen' }, design: ADS_LOOK() } },
   /* ---- Rentals, projects, courier, card and listings: these work with the fixed backend (bizBackend.js) ---- */
   bzhome: { group: 'biz', label: 'Business home', fields: { design: GLASS_DESIGN(), place: { type: 'text', max: 60, default: '', label: 'Business name' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
   bzview: { group: 'biz', label: 'Business screen', fields: { design: GLASS_DESIGN(), view: { type: 'select', options: [['items', 'Items and prices'], ['orders', 'Bookings and messages'], ['saved', 'Saved'], ['post', 'Post'], ['contact', 'Send a message'], ['about', 'Contact us'], ['reports', 'Reports'], ['profile', 'Profile']], default: 'items', label: 'Screen' }, look: BIZ_LOOK(), color: COLOR(), as: BIZ_AS() } },
